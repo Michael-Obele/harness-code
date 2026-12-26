@@ -133,14 +133,18 @@ jobs:
     name: macOS ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 240
+    env:
+      NODE_OPTIONS: "--max-old-space-size=${{ matrix.nodeHeap }}"
     strategy:
       fail-fast: false
       matrix:
         include:
           - arch: arm64
             runner: macos-latest
+            nodeHeap: 6144
           - arch: x64
             runner: macos-26-intel
+            nodeHeap: 10240
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -292,6 +296,21 @@ jobs:
       - name: Build Inno updater
         run: pnpm run gulp "vscode-win32-${{ matrix.arch }}-inno-updater"
 
+      - name: Install OpenSSL (vcpkg static)
+        run: |
+          $triplet = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64-windows-static' } else { 'x64-windows-static' }
+          if (-not (Test-Path 'C:\vcpkg\vcpkg.exe')) {
+            git clone --depth 1 https://github.com/microsoft/vcpkg.git C:\vcpkg
+            if ($LASTEXITCODE -ne 0) { throw "vcpkg clone failed" }
+            & 'C:\vcpkg\bootstrap-vcpkg.bat' -disableMetrics
+            if ($LASTEXITCODE -ne 0) { throw "vcpkg bootstrap failed" }
+          }
+          & 'C:\vcpkg\vcpkg.exe' install "openssl:$triplet" --clean-after-build
+          if ($LASTEXITCODE -ne 0) { throw "vcpkg openssl install failed" }
+          "OPENSSL_DIR=C:\vcpkg\installed\$triplet" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "OPENSSL_STATIC=1" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Write-Host "OPENSSL_DIR=C:\vcpkg\installed\$triplet"
+
       - name: Build and mix in CLI tunnel binary
         run: |
           $tunnelName = node -p "require('./product.json').tunnelApplicationName"
@@ -358,6 +377,14 @@ jobs:
         with:
           path: dist
 
+      - name: Disambiguate checksum filenames
+        run: |
+          set -e
+          for f in dist/*/SHA256SUMS; do
+            mv "$f" "${f%/SHA256SUMS}-SHA256SUMS.txt"
+          done
+          find dist -type f | sort
+
       - name: Resolve release tag
         id: release
         run: |
@@ -386,7 +413,7 @@ jobs:
             echo ""
             echo "| File | Size (bytes) |"
             echo "| --- | ---: |"
-            find dist -type f ! -name 'SHA256SUMS' | sort | while IFS= read -r f; do
+            find dist -type f ! -name '*-SHA256SUMS.txt' | sort | while IFS= read -r f; do
               size="$(stat -c %s "$f")"
               echo "| $(basename "$f") | $size |"
             done
@@ -421,7 +448,10 @@ jobs:
         run: |
           set -e
           tag="${{ steps.release.outputs.tag }}"
-          find dist -type f -print0 | sort -z | xargs -0 gh release upload "$tag" --clobber
+          find dist -type f -print0 | sort -z | while IFS= read -r -d '' f; do
+            echo "Uploading $f"
+            gh release upload "$tag" "$f" --clobber
+          done
           echo "Uploaded assets for $tag"
 
       - name: Verify release assets
