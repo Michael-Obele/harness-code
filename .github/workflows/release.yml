@@ -1,0 +1,412 @@
+name: VS Code Harness Release
+
+# Builds unsigned release artifacts for every VS Code target that has a native
+# GitHub-hosted runner (win32 x64/arm64, darwin x64/arm64, linux x64/arm64) and
+# attaches them to a GitHub Release. Linux armhf upstream is cross-compiled from
+# sysroots and has no native runner, so it is not built here.
+#
+# Trigger either by pushing a v* tag or by manual dispatch with a tag input.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create or update, e.g. v1.151.0-harness.1"
+        required: true
+        type: string
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harness-release
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "24.22.3"
+  PNPM_VERSION: "12.26.0"
+
+jobs:
+  build-linux:
+    name: Linux ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Check Local harness markers
+        run: node build/harness/check-local-harness.mjs
+
+      - name: Install Linux build headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbfile-dev libkrb5-dev krb5-multidev comerr-dev rpm
+
+      - name: Install dependencies
+        run: |
+          set -e
+          for i in 1 2 3; do
+            pnpm install --frozen-lockfile && break
+            if [ "$i" = "3" ]; then
+              echo "pnpm install failed after 3 attempts" >&2
+              exit 1
+            fi
+            echo "pnpm install failed, retrying..."
+          done
+
+      - name: Build Linux client
+        run: pnpm run gulp "vscode-linux-${{ matrix.arch }}"
+
+      - name: Build and mix in CLI tunnel binary
+        run: |
+          set -e
+          tunnel_name="$(node -p "require('./product.json').tunnelApplicationName")"
+          (cd cli && cargo build --release)
+          cp "cli/target/release/code" "../VSCode-linux-${{ matrix.arch }}/bin/$tunnel_name"
+          chmod +x "../VSCode-linux-${{ matrix.arch }}/bin/$tunnel_name"
+
+      - name: Build deb and rpm packages
+        run: |
+          set -e
+          pnpm run gulp "vscode-linux-${{ matrix.arch }}-prepare-deb"
+          pnpm run gulp "vscode-linux-${{ matrix.arch }}-build-deb"
+          pnpm run gulp "vscode-linux-${{ matrix.arch }}-prepare-rpm"
+          pnpm run gulp "vscode-linux-${{ matrix.arch }}-build-rpm"
+
+      - name: Stage release artifacts
+        run: |
+          set -e
+          version="$(node -p "require('./package.json').version")"
+          stage="dist/linux-${{ matrix.arch }}"
+          mkdir -p "$stage"
+          find .build/linux/deb -name '*.deb' -exec cp {} "$stage/" \;
+          find .build/linux/rpm -name '*.rpm' -exec cp {} "$stage/" \;
+          tar -czf "$stage/vs-code-harness-${version}-linux-${{ matrix.arch }}.tar.gz" -C .. "VSCode-linux-${{ matrix.arch }}"
+          (cd "$stage" && sha256sum \
+            vs-code-harness-"${version}"-linux-"${{ matrix.arch }}".tar.gz \
+            ./*.deb ./*.rpm > SHA256SUMS && cat SHA256SUMS)
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux-${{ matrix.arch }}
+          path: dist/linux-${{ matrix.arch }}/
+          retention-days: 7
+          if-no-files-found: error
+
+  build-darwin:
+    name: macOS ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x64
+            runner: macos-15-intel
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Check Local harness markers
+        run: node build/harness/check-local-harness.mjs
+
+      - name: Install dependencies
+        run: |
+          set -e
+          for i in 1 2 3; do
+            pnpm install --frozen-lockfile && break
+            if [ "$i" = "3" ]; then
+              echo "pnpm install failed after 3 attempts" >&2
+              exit 1
+            fi
+            echo "pnpm install failed, retrying..."
+          done
+
+      - name: Build macOS client
+        run: pnpm run gulp "vscode-darwin-${{ matrix.arch }}"
+
+      - name: Build and mix in CLI tunnel binary
+        run: |
+          set -e
+          tunnel_name="$(node -p "require('./product.json').tunnelApplicationName")"
+          (cd cli && cargo build --release)
+          app_root="../VSCode-darwin-${{ matrix.arch }}"
+          app_name="$(ls "$app_root" | head -n 1)"
+          cp "cli/target/release/code" "$app_root/$app_name/Contents/Resources/app/bin/$tunnel_name"
+          chmod +x "$app_root/$app_name/Contents/Resources/app/bin/$tunnel_name"
+
+      - name: Package zip and DMG
+        run: |
+          set -e
+          version="$(node -p "require('./package.json').version")"
+          stage="$GITHUB_WORKSPACE/dist/darwin-${{ matrix.arch }}"
+          mkdir -p "$stage"
+          (cd "../VSCode-darwin-${{ matrix.arch }}" && zip -Xry "$stage/vs-code-harness-${version}-darwin-${{ matrix.arch }}.zip" *)
+          dmg_out="$GITHUB_WORKSPACE/.build/darwin-dmg"
+          mkdir -p "$dmg_out"
+          node build/darwin/create-dmg.ts "$(pwd)/.." "$dmg_out"
+          if [ -f resources/darwin/disk.icns ]; then
+            python3 build/darwin/patch-dmg.py "$dmg_out/VSCode-darwin-${{ matrix.arch }}.dmg" resources/darwin/disk.icns
+          else
+            echo "No resources/darwin/disk.icns in this tree; skipping DMG icon patch"
+          fi
+          cp "$dmg_out/VSCode-darwin-${{ matrix.arch }}.dmg" "$stage/vs-code-harness-${version}-darwin-${{ matrix.arch }}.dmg"
+          (cd "$stage" && sha256sum ./* > SHA256SUMS && cat SHA256SUMS)
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-darwin-${{ matrix.arch }}
+          path: dist/darwin-${{ matrix.arch }}/
+          retention-days: 7
+          if-no-files-found: error
+
+  build-win32:
+    name: Windows ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 240
+    defaults:
+      run:
+        shell: pwsh
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-2025
+          - arch: arm64
+            runner: windows-11-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Check Local harness markers
+        run: node build/harness/check-local-harness.mjs
+
+      - name: Install dependencies
+        run: |
+          $ok = $false
+          foreach ($i in 1..3) {
+            pnpm install --frozen-lockfile
+            if ($LASTEXITCODE -eq 0) { $ok = $true; break }
+            Write-Host "pnpm install failed, retrying..."
+          }
+          if (-not $ok) { throw "pnpm install failed after 3 attempts" }
+
+      - name: Build Windows client
+        run: pnpm run gulp "vscode-win32-${{ matrix.arch }}"
+
+      - name: Build Inno updater
+        run: pnpm run gulp "vscode-win32-${{ matrix.arch }}-inno-updater"
+
+      - name: Build and mix in CLI tunnel binary
+        run: |
+          $tunnelName = node -p "require('./product.json').tunnelApplicationName"
+          Push-Location cli
+          cargo build --release
+          if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+          Pop-Location
+          Copy-Item "cli/target/release/code.exe" "..\VSCode-win32-${{ matrix.arch }}\bin\$tunnelName.exe" -Force
+
+      - name: Create system and user setup packages
+        run: |
+          pnpm run gulp "vscode-win32-${{ matrix.arch }}-system-setup"
+          if ($LASTEXITCODE -ne 0) { throw "system setup failed" }
+          pnpm run gulp "vscode-win32-${{ matrix.arch }}-user-setup"
+          if ($LASTEXITCODE -ne 0) { throw "user setup failed" }
+
+      - name: Stage release artifacts
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = node -p "require('./package.json').version"
+          $stage = "dist/win32-${{ matrix.arch }}"
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          $zip = "$stage/vs-code-harness-$version-win32-${{ matrix.arch }}.zip"
+          7z.exe a -tzip $zip "..\VSCode-win32-${{ matrix.arch }}\*" "-xr!CodeSignSummary*.md"
+          if ($LASTEXITCODE -ne 0) { throw "7z failed" }
+          foreach ($target in @("system", "user")) {
+            $exe = Get-ChildItem ".build/win32-${{ matrix.arch }}/$target-setup" -Filter *.exe | Select-Object -First 1
+            if (-not $exe) { throw "No setup exe found for $target" }
+            Copy-Item $exe.FullName "$stage/vs-code-harness-$version-win32-${{ matrix.arch }}-setup-$target.exe"
+          }
+          Push-Location $stage
+          $lines = foreach ($f in (Get-ChildItem -File | Where-Object Name -ne "SHA256SUMS" | Sort-Object Name)) {
+            $hash = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($f.Name)"
+          }
+          $lines | Set-Content -Encoding ascii SHA256SUMS
+          Get-Content SHA256SUMS
+          Pop-Location
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-win32-${{ matrix.arch }}
+          path: dist/win32-${{ matrix.arch }}/
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: [build-linux, build-darwin, build-win32]
+    if: ${{ always() && (needs.build-linux.result == 'success' || needs.build-darwin.result == 'success' || needs.build-win32.result == 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Resolve release tag
+        id: release
+        run: |
+          set -e
+          tag="${{ inputs.tag }}"
+          if [ -z "$tag" ]; then
+            tag="$GITHUB_REF_NAME"
+          fi
+          case "$tag" in
+            v*) ;;
+            *) echo "Release tag must start with v, got: $tag" >&2; exit 1 ;;
+          esac
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Resolved release tag: $tag"
+
+      - name: Generate release notes
+        run: |
+          set -e
+          version="$(node -p "require('./package.json').version")"
+          {
+            echo "# VS Code Harness $version"
+            echo ""
+            echo "Built by CI from commit $GITHUB_SHA (upstream microsoft/vscode $version)."
+            echo ""
+            echo "## Assets"
+            echo ""
+            echo "| File | Size (bytes) |"
+            echo "| --- | ---: |"
+            find dist -type f ! -name 'SHA256SUMS' | sort | while IFS= read -r f; do
+              size="$(stat -c %s "$f")"
+              echo "| $(basename "$f") | $size |"
+            done
+            echo ""
+            echo "## Notes"
+            echo ""
+            echo "- These builds are unsigned. Windows will show a SmartScreen prompt for an unknown publisher."
+            echo "- macOS Gatekeeper will block the unsigned app on first launch; right-click the app and choose Open, or run \`xattr -dr com.apple.quarantine <app path>\`."
+            echo "- No update feed is configured in this OSS product build, so updates are manual: download a newer release."
+            echo "- Linux armhf is not published; upstream cross-compiles it and there is no native GitHub runner for it."
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: Create release if missing
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          tag="${{ steps.release.outputs.tag }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; uploading assets to it"
+          else
+            gh release create "$tag" \
+              --title "VS Code Harness $tag" \
+              --notes-file release-notes.md \
+              --target "$GITHUB_SHA"
+          fi
+
+      - name: Upload assets to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          tag="${{ steps.release.outputs.tag }}"
+          find dist -type f -print0 | sort -z | xargs -0 gh release upload "$tag" --clobber
+          echo "Uploaded assets for $tag"
+
+      - name: Verify release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          tag="${{ steps.release.outputs.tag }}"
+          count="$(gh release view "$tag" --json assets --jq '.assets | length')"
+          echo "Release $tag has $count assets"
+          gh release view "$tag" --json assets,url --jq '{url, assets: [.assets[] | {name, size}]}'
+          if [ "$count" = "0" ]; then
+            echo "No assets on the release page" >&2
+            exit 1
+          fi

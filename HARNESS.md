@@ -1,13 +1,13 @@
 # VS Code Harness fork notes
 
-Private fork of `microsoft/vscode` (tag `1.151.0`, commit `b0a88f1a`) kept to preserve the Local harness past February 2027 and add multiple skills anywhere in a chat message.
+Public fork of `microsoft/vscode` (tag `1.151.0`, commit `b0a88f1a`) kept to preserve the Local harness past February 2027 and add multiple skills anywhere in a chat message. GitHub: `Michael-Obele/harness-code`, branch `harness/main`.
 
 ## Identity
 
 - Display name: **VS Code Harness** (`nameShort` / `nameLong`)
 - `applicationName`: `vs-code-harness` (installs alongside stock VS Code; data dir `.vscode-harness`, desktop entry `com.vscodeharness.VSCodeHarness.desktop`, protocol `vs-code-harness`)
 - Deb package: `vs-code-harness_<version>_amd64.deb`
-- Private use only: do not publish artifacts (source is MIT; shipped Copilot extension is under the GitHub EULA).
+- Release builds are unsigned CI artifacts attached to GitHub Releases (source is MIT; shipped Copilot extension is under the GitHub EULA).
 
 
 ## Model picker height
@@ -48,6 +48,8 @@ export LIBRARY_PATH="/tmp/opencode/krb5/sysroot/usr/lib/x86_64-linux-gnu:/tmp/op
 `scripts/build-linux-deb.sh` runs, in order: guard, `pnpm run gulp vscode-linux-x64`, `cargo build --release` in `cli/` + copy to `../VSCode-linux-x64/bin/vs-code-harness-tunnel`, `pnpm run gulp vscode-linux-x64-prepare-deb`, `pnpm run gulp vscode-linux-x64-build-deb`. Output: `.build/linux/deb/amd64/deb/vs-code-harness_<version>_amd64.deb` + `SHA256SUMS`.
 
 CI: `.github/workflows/vs-code-harness-linux-deb.yml` (artifact only, no publish).
+
+Releases: `.github/workflows/release.yml` builds unsigned artifacts for win32 x64/arm64, darwin x64/arm64 and linux x64/arm64 (linux armhf excluded: no native runner) and publishes them to the GitHub Release for a `v*` tag. Trigger by pushing a tag such as `v1.151.0-harness.1`, or dispatch manually with a tag input.
 
 Notes: `kerberos@2.1.1: false` in `pnpm-workspace.yaml` allowBuilds (module unused); `build/linux/debian/dep-lists.ts` amd64 reference deps updated because the locally built Rust CLI links `libssl3t64`, `zlib1g`, `libstdc++6`.
 
