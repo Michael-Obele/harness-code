@@ -123,6 +123,7 @@ export const referenceGeneratedDepsByArch = {
 		'libc6 (>= 2.17)',
 		'libc6 (>= 2.25)',
 		'libc6 (>= 2.28)',
+		'libc6 (>= 2.29)',
 		'libcairo2 (>= 1.6.0)',
 		'libcups2 (>= 1.6.0)',
 		'libcurl3-gnutls | libcurl3-nss | libcurl4 | libcurl3',
@@ -136,9 +137,8 @@ export const referenceGeneratedDepsByArch = {
 		'libnss3 (>= 2:3.30)',
 		'libnss3 (>= 3.26)',
 		'libpango-1.0-0 (>= 1.14.0)',
-		'libstdc++6 (>= 4.1.1)',
+		'libssl3t64 (>= 3.0.0)',
 		'libstdc++6 (>= 5)',
-		'libstdc++6 (>= 5.2)',
 		'libstdc++6 (>= 6)',
 		'libstdc++6 (>= 9)',
 		'libudev1 (>= 183)',
@@ -153,6 +153,7 @@ export const referenceGeneratedDepsByArch = {
 		'libxkbcommon0 (>= 0.5.0)',
 		'libxkbfile1 (>= 1:1.1.0)',
 		'libxrandr2',
-		'xdg-utils (>= 1.0.2)'
+		'xdg-utils (>= 1.0.2)',
+		'zlib1g (>= 1:1.2.3.4)'
 	]
 };

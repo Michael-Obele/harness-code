@@ -271,6 +271,19 @@ jobs:
           }
           if (-not $ok) { throw "pnpm install failed after 3 attempts" }
 
+      - name: Add Windows SDK signtool to PATH
+        run: |
+          $bin = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin' -Directory | Sort-Object Name -Descending | Select-Object -First 1
+          if (-not $bin) { throw "Windows Kits bin directory not found" }
+          $archDir = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
+          $signtoolDir = Join-Path $bin.FullName $archDir
+          if (-not (Test-Path (Join-Path $signtoolDir 'signtool.exe'))) {
+            $signtoolDir = Join-Path $bin.FullName 'x64'
+          }
+          if (-not (Test-Path (Join-Path $signtoolDir 'signtool.exe'))) { throw "signtool.exe not found under Windows Kits bin" }
+          $signtoolDir | Out-File -FilePath $env:GITHUB_PATH -Append
+          Write-Host "Added $signtoolDir to PATH"
+
       - name: Build Windows client
         run: pnpm run gulp "vscode-win32-${{ matrix.arch }}"
 
