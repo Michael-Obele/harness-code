@@ -64,9 +64,20 @@ xvfb-run -a ./scripts/test.sh --run src/vs/workbench/contrib/chat/test/common/re
 
 Parser suite: 50 passing; related completions/editor suites: 113 passing.
 
-## Upstream merges
+## Upstream merges (automated)
 
-1. `git fetch --unshallow` once (first clone is shallow), then `git fetch origin main --tags`.
-2. `git rebase <upstream-tag>`; resolve conflicts keeping Local harness code and the multi-skill change.
-3. Run guard, compile, parser tests, and the deb build before pushing.
-4. If upstream deletes Local harness, the guard fails the build; restore the harness from the previous tag in the conflict resolution (or revert the deleting commit) before continuing.
+`.github/workflows/upstream-watch.yml` runs daily (cron `17 6 * * *`) and on manual dispatch. It takes the newest `microsoft/vscode` stable tag (`X.Y.Z`, no prereleases); when newer than `package.json`, it merges the tag into `harness/main` in CI:
+
+1. Conflicts limited to binary icons (`resources/**`) or media SVGs resolve to ours; any other conflict aborts the merge, opens an issue naming the conflicted files, and fails the run. Nothing is force-pushed.
+2. A clean merge must pass `node build/harness/check-local-harness.mjs` (Local harness + multi-skill + model-picker-height + product identity markers) and the chat parser / action-widget unit tests before pushing.
+3. On success it pushes `harness/main`, mirrors the upstream tag to the fork, and dispatches `harness-version-bump.yml`, which tags `v<new-version>-harness.1` and starts that release. `dry_run` dispatch stops after merge + guard.
+
+Manual fallback: fetch the upstream tag, merge it into `harness/main`, resolve keeping harness features, run guard + compile + parser tests, then push (the version bump follows automatically).
+
+### Clash surface (keep this small)
+
+Harness-owned files (new, never conflict): `.github/workflows/{release,harness-version-bump,upstream-watch,vs-code-harness-linux-deb}.yml`, `build/harness/*`, `scripts/build-linux-deb.sh`, `HARNESS.md`.
+
+Upstream files with harness edits (the whole clash surface): chat multi-skill in `chatRequestParser.ts`, `chatWidget.ts`, `chatInputEditorContrib.ts`, `chatInputCompletions.ts` plus their tests/snapshots; model-picker height in `constants.ts`, `chat.shared.contribution.ts`, `modelPickerTabbedWidget.ts`, `tabbedActionListWidget.ts` plus its test; identity in `product.json`; `build/linux/debian/dep-lists.ts` (Rust CLI deps); `pnpm-workspace.yaml` (kerberos build off); logo binaries under `resources/` and `src/vs/**/media/*.svg`.
+
+New harness logic goes in new files behind the smallest possible call-site change. The guard fails when any harness marker disappears, so a textually clean merge that drops a feature fails loudly instead of shipping featureless.

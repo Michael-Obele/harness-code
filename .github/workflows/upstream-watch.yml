@@ -1,0 +1,202 @@
+name: Upstream watch (auto-update harness base)
+
+# Mirrors the Zed fork sync pattern: CI owns the sync. A daily cron (plus
+# manual dispatch) compares the newest microsoft/vscode stable version tag
+# (X.Y.Z, no prereleases) against package.json. When upstream is newer, the
+# tag is merged into harness/main: known binary/logo conflicts resolve to
+# ours, any other conflict aborts the merge, opens an issue naming the
+# conflicted files, and fails the run. A clean merge must pass the harness
+# guard and the chat parser tests before it is pushed; the push then
+# dispatches harness-version-bump explicitly because GITHUB_TOKEN pushes do
+# not trigger other workflows. dry_run stops after merge + guard.
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Merge and guard only; do not push or dispatch a release"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: upstream-watch
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "24.22.3"
+  PNPM_VERSION: "12.26.0"
+  UPSTREAM_URL: "https://github.com/microsoft/vscode.git"
+
+jobs:
+  watch:
+    name: Sync harness base to latest upstream VS Code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout harness/main with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Detect newest upstream stable tag
+        id: detect
+        run: |
+          set -e
+          current="$(node -p "require('./package.json').version")"
+          current="${current%%-*}"
+          latest="$(git ls-remote "$UPSTREAM_URL" 'refs/tags/*' | awk '{print $2}' | sed 's|refs/tags/||' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)"
+          has_update=false
+          if [ -n "$latest" ] && [ "$latest" != "$current" ]; then
+            newest="$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -n 1)"
+            if [ "$newest" = "$latest" ]; then
+              has_update=true
+            fi
+          fi
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          echo "has_update=$has_update" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Upstream watch"
+            echo ""
+            echo "- Harness base (package.json): $current"
+            echo "- Latest upstream microsoft/vscode stable tag: $latest"
+            echo "- Update available: $has_update"
+            echo "- Dry run: ${{ inputs.dry_run }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fetch upstream tag
+        if: ${{ steps.detect.outputs.has_update == 'true' }}
+        run: git fetch "$UPSTREAM_URL" "refs/tags/${{ steps.detect.outputs.latest }}:refs/tags/${{ steps.detect.outputs.latest }}"
+
+      - name: Merge upstream tag into harness/main
+        id: merge
+        if: ${{ steps.detect.outputs.has_update == 'true' }}
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          status=clean
+          if git merge --no-edit "refs/tags/${{ steps.detect.outputs.latest }}"; then
+            echo "Clean merge of ${{ steps.detect.outputs.latest }}"
+          else
+            unmerged="$(git diff --name-only --diff-filter=U)"
+            blocking=""
+            while IFS= read -r f; do
+              case "$f" in
+                resources/*.png|resources/*.ico|resources/*.icns|*"/media/"*.svg)
+                  echo "Known binary/logo conflict, resolving to ours: $f"
+                  ;;
+                *)
+                  blocking="${blocking}${f}"$'\n'
+                  ;;
+              esac
+            done <<< "$unmerged"
+            if [ -z "$blocking" ]; then
+              while IFS= read -r f; do
+                git checkout --ours -- "$f"
+                git add -- "$f"
+              done <<< "$unmerged"
+              git commit --no-edit
+              status=resolved-known
+              echo "Merged ${{ steps.detect.outputs.latest }} after resolving known binary/logo conflicts to ours"
+            else
+              printf '%s' "$blocking" > conflicts.txt
+              git merge --abort
+              status=conflict
+              echo "Merge blocked by conflicts outside the known list:"
+              cat conflicts.txt
+            fi
+          fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      - name: Open conflict issue and fail loudly
+        if: ${{ steps.merge.outputs.status == 'conflict' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          title="Upstream sync to ${{ steps.detect.outputs.latest }} blocked by merge conflicts"
+          existing="$(gh issue list --search "$title" --state open --json number --jq 'length')"
+          if [ "$existing" = "0" ]; then
+            {
+              echo "The scheduled upstream sync merged \`microsoft/vscode\` tag \`${{ steps.detect.outputs.latest }}\` into \`harness/main\` and hit conflicts outside the known binary/logo list. The merge was aborted; nothing was pushed."
+              echo ""
+              echo "Conflicted files:"
+              echo ""
+              sed 's/^/- /' conflicts.txt
+              echo ""
+              echo "Resolve manually: merge tag \`${{ steps.detect.outputs.latest }}\` locally, keep harness features (see HARNESS.md), run \`node build/harness/check-local-harness.mjs\`, push to harness/main."
+              echo ""
+              echo "Failed run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            } > issue-body.md
+            gh issue create --title "$title" --body-file issue-body.md
+          else
+            echo "Open issue for this sync already exists; not duplicating"
+          fi
+          exit 1
+
+      - name: Run harness guard
+        if: ${{ steps.detect.outputs.has_update == 'true' && steps.merge.outputs.status != 'conflict' }}
+        run: node build/harness/check-local-harness.mjs
+
+      - name: Setup pnpm
+        if: ${{ steps.detect.outputs.has_update == 'true' && steps.merge.outputs.status != 'conflict' && !inputs.dry_run }}
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Install Linux test headers
+        if: ${{ steps.detect.outputs.has_update == 'true' && steps.merge.outputs.status != 'conflict' && !inputs.dry_run }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbfile-dev libkrb5-dev krb5-multidev comerr-dev xvfb
+
+      - name: Install dependencies
+        if: ${{ steps.detect.outputs.has_update == 'true' && steps.merge.outputs.status != 'conflict' && !inputs.dry_run }}
+        run: |
+          set -e
+          for i in 1 2 3; do
+            pnpm install --frozen-lockfile && break
+            if [ "$i" = "3" ]; then
+              echo "pnpm install failed after 3 attempts" >&2
+              exit 1
+            fi
+            echo "pnpm install failed, retrying..."
+          done
+
+      - name: Compile and run harness chat tests
+        if: ${{ steps.detect.outputs.has_update == 'true' && steps.merge.outputs.status != 'conflict' && !inputs.dry_run }}
+        run: |
+          set -e
+          pnpm run compile
+          xvfb-run -a ./scripts/test.sh --run src/vs/workbench/contrib/chat/test/common/requestParser/chatRequestParser.test.ts
+          xvfb-run -a ./scripts/test.sh --run src/vs/platform/actionWidget/test/browser/tabbedActionListWidget.test.ts
+
+      - name: Push merged harness/main, upstream tag, and dispatch version bump
+        if: ${{ steps.detect.outputs.has_update == 'true' && steps.merge.outputs.status != 'conflict' && !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          git push origin HEAD:harness/main
+          git push origin "refs/tags/${{ steps.detect.outputs.latest }}" || echo "::warning::Could not push upstream tag ${{ steps.detect.outputs.latest }} to the fork (may already exist)"
+          gh workflow run harness-version-bump.yml --ref harness/main
+          echo "Pushed VS Code ${{ steps.detect.outputs.latest }} merge to harness/main and dispatched harness-version-bump" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report dry run
+        if: ${{ steps.detect.outputs.has_update == 'true' && steps.merge.outputs.status != 'conflict' && inputs.dry_run }}
+        run: |
+          echo "Dry run: merge of ${{ steps.detect.outputs.latest }} was clean and the guard passed; nothing was pushed" >> "$GITHUB_STEP_SUMMARY"

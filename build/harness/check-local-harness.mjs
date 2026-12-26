@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Guard against upstream removing the Local harness from this fork.
+// Guard against upstream removing the Local harness or any other harness
+// feature from this fork during an upstream merge.
 // Run from the repo root: node build/harness/check-local-harness.mjs [--root <dir>]
 
 import * as fs from 'node:fs';
@@ -102,6 +103,62 @@ const markers = [
 	{
 		name: 'extensions/copilot/src directory exists',
 		check: () => isDir(root, 'extensions/copilot/src'),
+	},
+	{
+		name: 'chatRequestParser.ts contains canParsePromptSlash (multi-skill anywhere)',
+		check: () => {
+			const text = readText(root, 'src/vs/workbench/contrib/chat/common/requestParser/chatRequestParser.ts');
+			return text !== null && text.includes('canParsePromptSlash');
+		},
+	},
+	{
+		name: 'chatWidget.ts contains slashPromptParts (multi-skill apply loop)',
+		check: () => {
+			const text = readText(root, 'src/vs/workbench/contrib/chat/browser/widget/chatWidget.ts');
+			return text !== null && text.includes('slashPromptParts');
+		},
+	},
+	{
+		name: 'chatInputEditorContrib.ts contains resolvedPromptSlashCommands (multi-skill decorations)',
+		check: () => {
+			const text = readText(root, 'src/vs/workbench/contrib/chat/browser/widget/input/editor/chatInputEditorContrib.ts');
+			return text !== null && text.includes('resolvedPromptSlashCommands');
+		},
+	},
+	{
+		name: 'chatInputCompletions.ts contains the prompt-slash-anywhere guard',
+		check: () => {
+			const text = readText(root, 'src/vs/workbench/contrib/chat/browser/widget/input/editor/chatInputCompletions.ts');
+			return text !== null && text.includes('Prompt/skill slash commands may appear anywhere');
+		},
+	},
+	{
+		name: "constants.ts registers ModelPickerHeight = 'chat.modelPicker.height'",
+		check: () => {
+			const text = readText(root, 'src/vs/workbench/contrib/chat/common/constants.ts');
+			return text !== null && text.includes("ModelPickerHeight = 'chat.modelPicker.height'");
+		},
+	},
+	{
+		name: 'modelPickerTabbedWidget.ts reads ChatConfiguration.ModelPickerHeight',
+		check: () => {
+			const text = readText(root, 'src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerTabbedWidget.ts');
+			return text !== null && text.includes('ChatConfiguration.ModelPickerHeight');
+		},
+	},
+	{
+		name: 'tabbedActionListWidget.ts contains configuredListHeight (fixed-height list body)',
+		check: () => {
+			const text = readText(root, 'src/vs/platform/actionWidget/browser/tabbedActionListWidget.ts');
+			return text !== null && text.includes('configuredListHeight');
+		},
+	},
+	{
+		name: 'product.json applicationName is vs-code-harness',
+		check: () => {
+			const text = readText(root, 'product.json');
+			return text !== null && text.includes('"applicationName": "vs-code-harness"');
+		},
 	},
 ];
 
