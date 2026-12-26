@@ -1,0 +1,67 @@
+name: Harness version bump
+
+# package.json always carries the upstream VS Code version and only changes
+# when upstream is merged in. This workflow adds the harness counter: every
+# push to harness/main creates the next v<upstream>-harness.<N> tag and
+# dispatches the release workflow for it. The release treats a tag push made
+# with GITHUB_TOKEN as a no-op trigger, so the dispatch is explicit; manual
+# workflow_dispatch events from GITHUB_TOKEN are exempt from that rule.
+
+on:
+  push:
+    branches:
+      - harness/main
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: harness-version-bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: Bump harness version and dispatch release
+    if: ${{ !contains(github.event.head_commit.message, '[harness-version]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout with tags
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute next harness tag
+        id: next
+        run: |
+          set -e
+          upstream="$(node -p "require('./package.json').version")"
+          latest=0
+          for t in $(git tag -l "v${upstream}-harness.*"); do
+            n="${t##*.}"
+            if [ "$n" -gt "$latest" ] 2>/dev/null; then
+              latest="$n"
+            fi
+          done
+          next=$((latest + 1))
+          tag="v${upstream}-harness.${next}"
+          echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Upstream $upstream, latest harness counter $latest, next tag $tag"
+
+      - name: Create and push harness tag
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag "${{ steps.next.outputs.tag }}"
+          git push origin "${{ steps.next.outputs.tag }}"
+
+      - name: Dispatch release workflow for the new tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          gh workflow run release.yml --ref harness/main --field "tag=${{ steps.next.outputs.tag }}"
+          echo "Dispatched release.yml for ${{ steps.next.outputs.tag }}" >> "$GITHUB_STEP_SUMMARY"

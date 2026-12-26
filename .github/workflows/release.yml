@@ -6,6 +6,9 @@ name: VS Code Harness Release
 # sysroots and has no native runner, so it is not built here.
 #
 # Trigger either by pushing a v* tag or by manual dispatch with a tag input.
+# harness-version-bump.yml creates the next v<upstream>-harness.<N> tag after
+# every harness/main push and dispatches this workflow for it; the build jobs
+# stamp that counter into package.json before building.
 
 on:
   workflow_dispatch:
@@ -62,6 +65,9 @@ jobs:
         uses: dtolnay/rust-toolchain@v1
         with:
           toolchain: stable
+
+      - name: Stamp harness version
+        run: node build/harness/stamp-harness-version.mjs "${{ inputs.tag }}"
 
       - name: Check Local harness markers
         run: node build/harness/check-local-harness.mjs
@@ -156,6 +162,9 @@ jobs:
         with:
           toolchain: stable
 
+      - name: Stamp harness version
+        run: node build/harness/stamp-harness-version.mjs "${{ inputs.tag }}"
+
       - name: Check Local harness markers
         run: node build/harness/check-local-harness.mjs
 
@@ -245,6 +254,9 @@ jobs:
         uses: dtolnay/rust-toolchain@v1
         with:
           toolchain: stable
+
+      - name: Stamp harness version
+        run: node build/harness/stamp-harness-version.mjs "${{ inputs.tag }}"
 
       - name: Check Local harness markers
         run: node build/harness/check-local-harness.mjs

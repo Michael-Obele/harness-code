@@ -51,6 +51,8 @@ CI: `.github/workflows/vs-code-harness-linux-deb.yml` (artifact only, no publish
 
 Releases: `.github/workflows/release.yml` builds unsigned artifacts for win32 x64/arm64, darwin x64/arm64 and linux x64/arm64 (linux armhf excluded: no native runner) and publishes them to the GitHub Release for a `v*` tag. Trigger by pushing a tag such as `v1.151.0-harness.1`, or dispatch manually with a tag input.
 
+Versioning: `package.json` always carries the upstream VS Code version and only changes on upstream merges. After every push to `harness/main`, `.github/workflows/harness-version-bump.yml` creates the next `v<upstream>-harness.<N>` tag and dispatches the release workflow; `build/harness/stamp-harness-version.mjs` stamps `<upstream>-harness.<N>` into `package.json` inside CI builds only (never committed), so asset names and the in-app version carry the counter.
+
 Notes: `kerberos@2.1.1: false` in `pnpm-workspace.yaml` allowBuilds (module unused); `build/linux/debian/dep-lists.ts` amd64 reference deps updated because the locally built Rust CLI links `libssl3t64`, `zlib1g`, `libstdc++6`.
 
 ## Tests
