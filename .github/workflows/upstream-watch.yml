@@ -182,8 +182,8 @@ jobs:
         run: |
           set -e
           pnpm run compile
-          xvfb-run -a ./scripts/test.sh --run src/vs/workbench/contrib/chat/test/common/requestParser/chatRequestParser.test.ts
-          xvfb-run -a ./scripts/test.sh --run src/vs/platform/actionWidget/test/browser/tabbedActionListWidget.test.ts
+          ELECTRON_DISABLE_SANDBOX=1 xvfb-run -a ./scripts/test.sh --run src/vs/workbench/contrib/chat/test/common/requestParser/chatRequestParser.test.ts
+          ELECTRON_DISABLE_SANDBOX=1 xvfb-run -a ./scripts/test.sh --run src/vs/platform/actionWidget/test/browser/tabbedActionListWidget.test.ts
 
       - name: Push merged harness/main, upstream tag, and dispatch version bump
         if: ${{ steps.detect.outputs.has_update == 'true' && steps.merge.outputs.status != 'conflict' && !inputs.dry_run }}
