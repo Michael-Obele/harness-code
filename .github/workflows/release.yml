@@ -137,6 +137,8 @@ jobs:
     timeout-minutes: 240
     env:
       NODE_OPTIONS: "--max-old-space-size=${{ matrix.nodeHeap }}"
+      VSCODE_ARCH: ${{ matrix.arch }}
+      VSCODE_QUALITY: stable
     strategy:
       fail-fast: false
       matrix:
