@@ -109,6 +109,8 @@ jobs:
           pnpm run gulp "vscode-linux-${{ matrix.arch }}-build-deb"
           pnpm run gulp "vscode-linux-${{ matrix.arch }}-prepare-rpm"
           pnpm run gulp "vscode-linux-${{ matrix.arch }}-build-rpm"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Stage release artifacts
         run: |
