@@ -1997,6 +1997,45 @@ suite('TabbedActionListWidget', () => {
 		widget.hide();
 	});
 
+	test('listHeight overrides the sizing tab height for every tab', () => {
+		const anchor = document.createElement('div');
+		anchor.style.cssText = 'position: fixed; top: 600px; width: 120px; height: 20px;';
+		document.body.appendChild(anchor);
+		disposables.add({ dispose: () => anchor.remove() });
+
+		const listHeight = () => parseFloat(document.querySelector<HTMLElement>('.action-widget .actionList')?.style.height ?? '0');
+		const measure = (listHeightOption?: number) => {
+			const { widget } = createWidget(disposables);
+			widget.show<ITestItem>({
+				user: 'test',
+				anchor,
+				tabs: [{ id: 'Copilot' }, { id: 'OpenCode Go' }],
+				initialTab: 'OpenCode Go',
+				sizingTab: 'Copilot',
+				...(listHeightOption !== undefined ? { listHeight: listHeightOption } : {}),
+				createActionList: tab => ({
+					items: tab === 'Copilot' ? [action('auto')] : Array.from({ length: 8 }, (_, index) => action(`model-${index}`)),
+				}),
+				delegate: { onSelect: () => { }, onHide: () => { } },
+			});
+			const onLongTab = listHeight();
+			widget.refreshActiveList();
+			const afterRefresh = listHeight();
+			widget.hide();
+			return { onLongTab, afterRefresh };
+		};
+
+		const unsized = measure(undefined);
+		const sized = measure(240);
+		assert.deepStrictEqual(
+			{
+				tallerThanSizingTab: sized.onLongTab > unsized.onLongTab,
+				stableAcrossRefresh: sized.afterRefresh === sized.onLongTab,
+			},
+			{ tallerThanSizingTab: true, stableAcrossRefresh: true },
+		);
+	});
+
 	test('the sizing tab decides the list height, whichever tab the popup opens on', () => {
 		const anchor = document.createElement('div');
 		document.body.appendChild(anchor);

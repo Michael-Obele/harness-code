@@ -826,6 +826,13 @@ configurationRegistry.registerConfiguration({
 				},
 			},
 		},
+		[ChatConfiguration.ModelPickerHeight]: {
+			type: 'number',
+			minimum: 0,
+			maximum: 1200,
+			default: 360,
+			markdownDescription: nls.localize('chat.modelPicker.height', "Height in pixels of the chat model picker list, shared by the Copilot and Local harnesses. Increase it to show more models at once, or set it to `0` to size the picker to its content."),
+		},
 		[ChatConfiguration.DefaultModel]: {
 			type: 'string',
 			default: '',

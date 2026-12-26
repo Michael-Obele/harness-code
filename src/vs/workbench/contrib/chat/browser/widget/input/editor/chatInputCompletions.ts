@@ -295,9 +295,16 @@ export class SlashCommandCompletions extends Disposable {
 					return null;
 				}
 
-				if (!isEmptyUpToCompletionWord(model, range)) {
-					// No text allowed before the completion
-					return;
+				// Prompt/skill slash commands may appear anywhere in the message, but only as a
+				// whitespace-delimited /token (not inside a path-like word such as src/foo).
+				if (!range.varWord) {
+					return null;
+				}
+				if (range.replace.startColumn > 1) {
+					const before = model.getLineContent(position.lineNumber).charAt(range.replace.startColumn - 2);
+					if (before && !/\s/.test(before)) {
+						return null;
+					}
 				}
 
 				const parsedRequest = widget.parsedInput.parts;
@@ -686,16 +693,20 @@ export class AgentCompletions extends Disposable {
 
 		const usedAgent = parsedRequest[usedAgentIdx] as ChatRequestAgentPart;
 
-		const usedOtherCommand = parsedRequest.find(p => p instanceof ChatRequestAgentSubcommandPart || p instanceof ChatRequestSlashPromptPart);
+		const usedOtherCommand = parsedRequest.find(p => p instanceof ChatRequestAgentSubcommandPart);
 		if (usedOtherCommand) {
 			// Only one allowed
 			return {
 				agent: usedAgent.agent,
-				command: usedOtherCommand instanceof ChatRequestAgentSubcommandPart ? usedOtherCommand.command.name : undefined
+				command: usedOtherCommand.command.name
 			};
 		}
 
 		for (const partAfterAgent of parsedRequest.slice(usedAgentIdx + 1)) {
+			if (partAfterAgent instanceof ChatRequestSlashPromptPart) {
+				// Prompt slash commands may appear alongside an agent
+				continue;
+			}
 			// Could allow text after 'position'
 			if (!(partAfterAgent instanceof ChatRequestTextPart) || !partAfterAgent.text.trim().match(/^(\/[\p{L}0-9_.:-]*)?$/u)) {
 				// No text allowed between agent and subcommand

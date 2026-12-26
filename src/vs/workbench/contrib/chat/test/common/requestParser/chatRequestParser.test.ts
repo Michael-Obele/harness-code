@@ -388,6 +388,72 @@ suite('ChatRequestParser', () => {
 		await assertSnapshot(result);
 	});
 
+	test('prompt slash command in the middle of text', () => {
+		const slashCommandService = mockObject<IChatSlashCommandService>()({ _serviceBrand: undefined });
+		slashCommandService.getCommands.returns([{ command: 'fix' }]);
+		instantiationService.stub(IChatSlashCommandService, slashCommandService);
+
+		const promptSlashCommandService = mockObject<IPromptsService>()({ _serviceBrand: undefined });
+		promptSlashCommandService.isValidSlashCommandName.returns(true);
+		instantiationService.stub(IPromptsService, promptSlashCommandService);
+
+		parser = instantiationService.createInstance(ChatRequestParser);
+		const text = 'Review this with /code-review and validate it with /test-runner';
+		const result = parser.parseChatRequest(testSessionUri, text);
+		const promptParts = result.parts.filter((part): part is ChatRequestSlashPromptPart => part instanceof ChatRequestSlashPromptPart);
+
+		assert.deepStrictEqual(result.parts.map(part => ({ kind: part.kind, text: part.text })), [
+			{ kind: 'text', text: 'Review this with ' },
+			{ kind: 'prompt', text: '/code-review' },
+			{ kind: 'text', text: ' and validate it with ' },
+			{ kind: 'prompt', text: '/test-runner' },
+		]);
+		assert.deepStrictEqual(promptParts.map(part => ({
+			name: part.name,
+			kind: part.kind,
+			range: { start: part.range.start, endExclusive: part.range.endExclusive },
+		})), [
+			{ name: 'code-review', kind: 'prompt', range: { start: 17, endExclusive: 29 } },
+			{ name: 'test-runner', kind: 'prompt', range: { start: 51, endExclusive: 63 } },
+		]);
+		assert.strictEqual(getPromptText(result).message, text);
+	});
+
+	test('multiple prompt slash commands', () => {
+		const slashCommandService = mockObject<IChatSlashCommandService>()({ _serviceBrand: undefined });
+		slashCommandService.getCommands.returns([{ command: 'fix' }]);
+		instantiationService.stub(IChatSlashCommandService, slashCommandService);
+
+		const promptSlashCommandService = mockObject<IPromptsService>()({ _serviceBrand: undefined });
+		promptSlashCommandService.isValidSlashCommandName.returns(true);
+		instantiationService.stub(IPromptsService, promptSlashCommandService);
+
+		parser = instantiationService.createInstance(ChatRequestParser);
+		const result = parser.parseChatRequest(testSessionUri, '/skill-a then /skill-b');
+		const promptParts = result.parts.filter((part): part is ChatRequestSlashPromptPart => part instanceof ChatRequestSlashPromptPart);
+
+		assert.deepStrictEqual(result.parts.map(part => part.kind), ['prompt', 'text', 'prompt']);
+		assert.deepStrictEqual(promptParts.map(part => part.name), ['skill-a', 'skill-b']);
+	});
+
+	test('no prompt slash parsing after a built-in slash command', () => {
+		const slashCommandService = mockObject<IChatSlashCommandService>()({ _serviceBrand: undefined });
+		slashCommandService.getCommands.returns([{ command: 'fix' }]);
+		instantiationService.stub(IChatSlashCommandService, slashCommandService);
+
+		const promptSlashCommandService = mockObject<IPromptsService>()({ _serviceBrand: undefined });
+		promptSlashCommandService.isValidSlashCommandName.returns(true);
+		instantiationService.stub(IPromptsService, promptSlashCommandService);
+
+		parser = instantiationService.createInstance(ChatRequestParser);
+		const result = parser.parseChatRequest(testSessionUri, '/fix then /skill-a');
+
+		assert.deepStrictEqual(result.parts.map(part => ({ kind: part.kind, text: part.text })), [
+			{ kind: 'slash', text: '/fix' },
+			{ kind: 'text', text: ' then /skill-a' },
+		]);
+	});
+
 	test('prompt slash command with numbers', async () => {
 		const slashCommandService = mockObject<IChatSlashCommandService>()({ _serviceBrand: undefined });
 		slashCommandService.getCommands.returns([{ command: 'fix' }]);

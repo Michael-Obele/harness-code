@@ -1,0 +1,68 @@
+# VS Code Harness fork notes
+
+Private fork of `microsoft/vscode` (tag `1.151.0`, commit `b0a88f1a`) kept to preserve the Local harness past February 2027 and add multiple skills anywhere in a chat message.
+
+## Identity
+
+- Display name: **VS Code Harness** (`nameShort` / `nameLong`)
+- `applicationName`: `vs-code-harness` (installs alongside stock VS Code; data dir `.vscode-harness`, desktop entry `com.vscodeharness.VSCodeHarness.desktop`, protocol `vs-code-harness`)
+- Deb package: `vs-code-harness_<version>_amd64.deb`
+- Private use only: do not publish artifacts (source is MIT; shipped Copilot extension is under the GitHub EULA).
+
+
+## Model picker height
+
+Setting `chat.modelPicker.height` (number, pixels, default `360`, min `0`, max `1200`) controls the chat model picker list height for both the Copilot and Local harnesses. `0` restores content/sizing-tab based height. Files: `src/vs/workbench/contrib/chat/common/constants.ts`, `src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts`, `src/vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerTabbedWidget.ts`, `src/vs/platform/actionWidget/browser/tabbedActionListWidget.ts`.
+
+## Guard
+
+`node build/harness/check-local-harness.mjs` fails when the Local harness markers disappear from core or `extensions/copilot` (run before every build and in CI).
+
+## Multi-skill change
+
+Skills and prompt-file slash commands can be inserted anywhere in a message and used multiple times in one message. Built-in slash commands and agent subcommands remain leading-only. Changed files:
+
+- `src/vs/workbench/contrib/chat/common/requestParser/chatRequestParser.ts`
+- `src/vs/workbench/contrib/chat/browser/widget/input/editor/chatInputCompletions.ts`
+- `src/vs/workbench/contrib/chat/browser/widget/input/editor/chatInputEditorContrib.ts`
+- `src/vs/workbench/contrib/chat/browser/widget/chatWidget.ts`
+- tests/snapshots under `src/vs/workbench/contrib/chat/test/common/requestParser/`
+
+## Build (Linux x64 .deb only for now)
+
+Toolchain pinned by the repo: Node `24.22.3`. pnpm `12.26.0`.
+
+On a normal CI-like host (apt available): `sudo apt-get install -y libxkbfile-dev libkrb5-dev krb5-multidev comerr-dev` then `pnpm install --frozen-lockfile` and run the gulp tasks below.
+
+On this host (no sudo), native modules were built with extracted headers:
+
+```sh
+export PATH="/tmp/opencode/bin:/tmp/opencode/node-v24.22.3/bin:$HOME/.local/share/vite-plus/bin:$PATH"
+export npm_config_node_gyp="$HOME/.cache/node/corepack/v1/pnpm/12.26.0/dist/node_modules/node-gyp/bin/node-gyp.js"
+export PKG_CONFIG_PATH="/tmp/opencode/xkb/sysroot/usr/lib/x86_64-linux-gnu/pkgconfig"
+export CPATH="/tmp/opencode/krb5/sysroot/usr/include:/tmp/opencode/xkb/sysroot/usr/include"
+export LIBRARY_PATH="/tmp/opencode/krb5/sysroot/usr/lib/x86_64-linux-gnu:/tmp/opencode/xkb/sysroot/usr/lib/x86_64-linux-gnu"
+./scripts/build-linux-deb.sh --skip-install
+```
+
+`scripts/build-linux-deb.sh` runs, in order: guard, `pnpm run gulp vscode-linux-x64`, `cargo build --release` in `cli/` + copy to `../VSCode-linux-x64/bin/vs-code-harness-tunnel`, `pnpm run gulp vscode-linux-x64-prepare-deb`, `pnpm run gulp vscode-linux-x64-build-deb`. Output: `.build/linux/deb/amd64/deb/vs-code-harness_<version>_amd64.deb` + `SHA256SUMS`.
+
+CI: `.github/workflows/vs-code-harness-linux-deb.yml` (artifact only, no publish).
+
+Notes: `kerberos@2.1.1: false` in `pnpm-workspace.yaml` allowBuilds (module unused); `build/linux/debian/dep-lists.ts` amd64 reference deps updated because the locally built Rust CLI links `libssl3t64`, `zlib1g`, `libstdc++6`.
+
+## Tests
+
+```sh
+pnpm run compile
+xvfb-run -a ./scripts/test.sh --run src/vs/workbench/contrib/chat/test/common/requestParser/chatRequestParser.test.ts
+```
+
+Parser suite: 50 passing; related completions/editor suites: 113 passing.
+
+## Upstream merges
+
+1. `git fetch --unshallow` once (first clone is shallow), then `git fetch origin main --tags`.
+2. `git rebase <upstream-tag>`; resolve conflicts keeping Local harness code and the multi-skill change.
+3. Run guard, compile, parser tests, and the deb build before pushing.
+4. If upstream deletes Local harness, the guard fails the build; restore the harness from the previous tag in the conflict resolution (or revert the deleting commit) before continuing.

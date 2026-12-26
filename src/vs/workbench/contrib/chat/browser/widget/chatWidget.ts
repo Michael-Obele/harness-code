@@ -4337,48 +4337,56 @@ export class ChatWidget extends Disposable implements IChatWidget {
 	 * user cancelled, signalling that input submission should be aborted.
 	 */
 	private async _applyPromptFileIfSet(requestInput: IChatRequestInputOptions, sessionResource: URI): Promise<boolean> {
-		// first check if the input has a prompt slash command
-		const agentSlashPromptPart = this.parsedInput.parts.find((r): r is ChatRequestSlashPromptPart => r instanceof ChatRequestSlashPromptPart);
-		if (!agentSlashPromptPart) {
+		// first check if the input has prompt slash commands
+		const slashPromptParts = this.parsedInput.parts.filter((r): r is ChatRequestSlashPromptPart => r instanceof ChatRequestSlashPromptPart);
+		if (!slashPromptParts.length) {
 			return true;
 		}
 
-		// Prompt slash commands are transformed out of the input before sendRequest.
-		// Track them now so tip exclusions still update for commands like /init.
-		this.chatTipService.recordSlashCommandUsage(agentSlashPromptPart.name);
+		const promptEntries: IChatRequestVariableEntry[] = [];
+		for (const slashPromptPart of slashPromptParts) {
+			// Prompt slash commands are transformed out of the input before sendRequest.
+			// Track them now so tip exclusions still update for commands like /init.
+			this.chatTipService.recordSlashCommandUsage(slashPromptPart.name);
 
-		// need to resolve the slash command to get the prompt file
-		const slashCommand = await this.customizationHarnessService.resolvePromptSlashCommand(agentSlashPromptPart.name, sessionResource, CancellationToken.None);
-		if (!slashCommand) {
-			return true;
-		}
-
-		const promptRunEvent: ChatPromptRunEvent = {
-			storage: slashCommand.storage,
-		};
-		if (slashCommand.extension) {
-			promptRunEvent.extensionId = slashCommand.extension.identifier.value;
-			promptRunEvent.promptName = slashCommand.name;
-		} else {
-			promptRunEvent.promptNameHash = hash(slashCommand.name).toString(16);
-		}
-		this.telemetryService.publicLog2<ChatPromptRunEvent, ChatPromptRunClassification>('chat.promptRun', promptRunEvent);
-
-		const parseResult = slashCommand.parsedPromptFile;
-		if (!parseResult) {
-			return true;
-		}
-
-		// add the prompt file to the context
-		const refs = parseResult.body?.variableReferences.map(({ name, offset, fullLength }) => ({ name, range: new OffsetRange(offset, offset + fullLength) })) ?? [];
-		const toolReferences = this.toolsService.toToolReferences(refs);
-		requestInput.attachedContext.insertFirst(toPromptFileVariableEntry(parseResult.uri, PromptFileVariableKind.PromptFile, undefined, true, toolReferences));
-
-		if (parseResult.header) {
-			const applied = await this._applyPromptMetadata(parseResult.header, requestInput);
-			if (!applied) {
-				return false;
+			// need to resolve the slash command to get the prompt file
+			const slashCommand = await this.customizationHarnessService.resolvePromptSlashCommand(slashPromptPart.name, sessionResource, CancellationToken.None);
+			if (!slashCommand) {
+				continue;
 			}
+
+			const promptRunEvent: ChatPromptRunEvent = {
+				storage: slashCommand.storage,
+			};
+			if (slashCommand.extension) {
+				promptRunEvent.extensionId = slashCommand.extension.identifier.value;
+				promptRunEvent.promptName = slashCommand.name;
+			} else {
+				promptRunEvent.promptNameHash = hash(slashCommand.name).toString(16);
+			}
+			this.telemetryService.publicLog2<ChatPromptRunEvent, ChatPromptRunClassification>('chat.promptRun', promptRunEvent);
+
+			const parseResult = slashCommand.parsedPromptFile;
+			if (!parseResult) {
+				continue;
+			}
+
+			// add the prompt file to the context
+			const refs = parseResult.body?.variableReferences.map(({ name, offset, fullLength }) => ({ name, range: new OffsetRange(offset, offset + fullLength) })) ?? [];
+			const toolReferences = this.toolsService.toToolReferences(refs);
+			promptEntries.push(toPromptFileVariableEntry(parseResult.uri, PromptFileVariableKind.PromptFile, undefined, true, toolReferences));
+
+			if (parseResult.header) {
+				const applied = await this._applyPromptMetadata(parseResult.header, requestInput);
+				if (!applied) {
+					return false;
+				}
+			}
+		}
+
+		// insertFirst prepends, so insert in reverse to preserve message order
+		for (let i = promptEntries.length - 1; i >= 0; i--) {
+			requestInput.attachedContext.insertFirst(promptEntries[i]);
 		}
 
 		return true;

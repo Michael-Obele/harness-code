@@ -1,0 +1,103 @@
+name: VS Code Harness Linux deb (private artifact)
+
+# Builds the Linux x64 .deb as a private workflow artifact only; no publish, release or marketplace step.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - 'harness/**'
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vs-code-harness-linux-deb-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-linux-deb:
+    name: Build Linux x64 deb
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.26.0
+
+      - name: Check Local harness markers
+        run: node build/harness/check-local-harness.mjs
+
+      - name: Install Linux build headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbfile-dev libkrb5-dev krb5-multidev comerr-dev
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Linux x64
+        run: pnpm run gulp vscode-linux-x64
+
+      - name: Build CLI tunnel binary
+        working-directory: cli
+        run: cargo build --release
+
+      - name: Mix in CLI tunnel binary
+        run: |
+          set -euo pipefail
+          tunnel_name="$(node -p "require('./product.json').tunnelApplicationName")"
+          mkdir -p ../VSCode-linux-x64/bin
+          cp cli/target/release/code "../VSCode-linux-x64/bin/$tunnel_name"
+          chmod +x "../VSCode-linux-x64/bin/$tunnel_name"
+
+      - name: Prepare deb package
+        run: pnpm run gulp vscode-linux-x64-prepare-deb
+
+      - name: Build deb package
+        run: pnpm run gulp vscode-linux-x64-build-deb
+
+      - name: Compute SHA256SUMS
+        run: |
+          set -euo pipefail
+          deb_dir=".build/linux/deb/amd64"
+          mapfile -t debs < <(find "$deb_dir" -type f -name '*.deb' | sort)
+          if [ "${#debs[@]}" -eq 0 ]; then
+            echo "No .deb found under $deb_dir" >&2
+            exit 1
+          fi
+          while IFS= read -r dir; do
+            (
+              cd "$dir"
+              : > SHA256SUMS
+              for f in *.deb; do
+                [ -f "$f" ] || continue
+                sha256sum "$f" >> SHA256SUMS
+              done
+              cat SHA256SUMS
+            )
+          done < <(printf '%s\n' "${debs[@]}" | xargs -n1 dirname | sort -u)
+
+      - name: Upload deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vs-code-harness-linux-deb
+          path: |
+            .build/linux/deb/amd64/*.deb
+            .build/linux/deb/amd64/**/*.deb
+            .build/linux/deb/amd64/SHA256SUMS
+            .build/linux/deb/amd64/**/SHA256SUMS
+          retention-days: 14
+          if-no-files-found: error

@@ -3,16 +3,30 @@
     {
       range: {
         start: 0,
-        endExclusive: 41
+        endExclusive: 27
       },
       editorRange: {
         startLineNumber: 1,
         startColumn: 1,
         endLineNumber: 1,
+        endColumn: 28
+      },
+      text: "/ route and the request of ",
+      kind: "text"
+    },
+    {
+      range: {
+        start: 27,
+        endExclusive: 41
+      },
+      editorRange: {
+        startLineNumber: 1,
+        startColumn: 28,
+        endLineNumber: 1,
         endColumn: 42
       },
-      text: "/ route and the request of /search-option",
-      kind: "text"
+      name: "search-option",
+      kind: "prompt"
     }
   ],
   text: "/ route and the request of /search-option"

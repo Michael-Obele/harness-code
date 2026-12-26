@@ -171,6 +171,8 @@ export interface ITabbedActionListShowOptions<T> {
 	readonly sizingTab?: string;
 	/** Remeasures the popup when its content mode changes, without dismissing it or changing its anchor side. */
 	readonly sizingKey?: string;
+	/** Fixed height in pixels for the list body; when positive, overrides the sizing tab's measured height. */
+	readonly listHeight?: number;
 	/** Show the checked item's hover after the popup has been positioned. */
 	readonly showCheckedItemHover?: boolean;
 	/** Optional icon buttons rendered after the tabs. */
@@ -306,6 +308,7 @@ export class TabbedActionListWidget extends Disposable {
 		}
 		this._sizingKey = options.sizingKey;
 
+		const configuredListHeight = options.listHeight !== undefined && Number.isFinite(options.listHeight) && options.listHeight > 0 ? Math.round(options.listHeight) : undefined;
 		let activeTab = options.initialTab;
 		const popupDisposables = new DisposableStore();
 
@@ -616,7 +619,7 @@ export class TabbedActionListWidget extends Disposable {
 				// Built before the active tab's list because a consumer may hold per-tab state
 				// while building, and the active tab has to be the one that keeps it.
 				const sizingTab = options.tabs.find(tab => tab.id === options.sizingTab)?.id;
-				const needsSizing = !this._hasMeasuredSizingTab && sizingTab !== undefined;
+				const needsSizing = configuredListHeight === undefined && !this._hasMeasuredSizingTab && sizingTab !== undefined;
 				const sizingBuild = needsSizing
 					? options.createActionList(sizingTab, true)
 					: undefined;
@@ -683,7 +686,7 @@ export class TabbedActionListWidget extends Disposable {
 						list.headerContainer.hidden = !refreshed.listOptions?.headerText;
 					}
 					const sizingHeight = sizing ? measureSizing(sizing) : undefined;
-					const sizingChanged = !preserveSize && sizingHeight !== this._fixedListHeight;
+					const sizingChanged = configuredListHeight === undefined && !preserveSize && sizingHeight !== this._fixedListHeight;
 					if (sizingChanged) {
 						this._fixedListHeight = sizingHeight;
 						this._fixedPopupHeight = undefined;
@@ -744,6 +747,10 @@ export class TabbedActionListWidget extends Disposable {
 				if (needsSizing) {
 					const sizing = sizingBuild ?? { items, listOptions };
 					this._fixedListHeight = measureSizing(sizing);
+					this._hasMeasuredSizingTab = true;
+				}
+				if (configuredListHeight !== undefined) {
+					this._fixedListHeight = configuredListHeight;
 					this._hasMeasuredSizingTab = true;
 				}
 

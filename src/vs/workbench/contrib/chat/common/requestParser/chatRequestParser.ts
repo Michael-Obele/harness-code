@@ -216,16 +216,22 @@ export class ChatRequestParser {
 			return;
 		}
 
-		if (parts.some(p => !(p instanceof ChatRequestAgentPart) && !(p instanceof ChatRequestTextPart && p.text.trim() === ''))) {
-			// no other part than agent or non-whitespace text allowed: that also means no other slash command
-			return;
-		}
-
-		// only whitespace after the last part
+		// Built-in global slash commands and agent subcommands are only allowed at the
+		// start of the message (only whitespace and an optional agent part before them).
 		const previousPart = parts.at(-1);
 		const previousPartEnd = previousPart?.range.endExclusive ?? 0;
 		const textSincePreviousPart = fullMessage.slice(previousPartEnd, offset);
-		if (textSincePreviousPart.trim() !== '') {
+		const isLeadingSlash =
+			parts.every(p => p instanceof ChatRequestAgentPart || (p instanceof ChatRequestTextPart && p.text.trim() === '')) &&
+			textSincePreviousPart.trim() === '';
+
+		// Prompt slash commands may follow ordinary text and other prompt slash commands,
+		// but never a built-in slash command, subcommand, tool/toolset or dynamic variable.
+		const canParsePromptSlash = parts.every(p =>
+			p instanceof ChatRequestAgentPart ||
+			p instanceof ChatRequestTextPart ||
+			p instanceof ChatRequestSlashPromptPart);
+		if (!isLeadingSlash && !canParsePromptSlash) {
 			return;
 		}
 
@@ -235,7 +241,7 @@ export class ChatRequestParser {
 
 		const usedAgent = parts.find((p): p is ChatRequestAgentPart => p instanceof ChatRequestAgentPart)?.agent ??
 			(context?.forcedAgent ? context.forcedAgent : undefined);
-		if (usedAgent) {
+		if (isLeadingSlash && usedAgent) {
 			const subCommand = usedAgent.slashCommands.find(c => c.name === command);
 			if (subCommand) {
 				// Valid agent subcommand
@@ -244,17 +250,17 @@ export class ChatRequestParser {
 		}
 
 		const capabilities = context?.attachmentCapabilities ?? usedAgent?.capabilities;
-		const slashCommands = this.slashCommandService.getCommands(location, context?.mode ?? ChatModeKind.Ask);
+		const slashCommands = isLeadingSlash ? this.slashCommandService.getCommands(location, context?.mode ?? ChatModeKind.Ask) : [];
 		const slashCommand = slashCommands.find(c => c.command === command && matchesSessionType(c.sessionTypes, context?.sessionType));
 		// If there is no agent, we allow any slash command.
 		// If there is an agent, we let
 		// * silent ones go through since they are only UI-facing and don't influence chat history
 		// * slash commands that support prompt attachments, since those are meant to be used in conjunction with an agent and we can assume the agent can handle them.
 		if (!usedAgent || slashCommand?.silent || capabilities?.supportsPromptAttachments) {
-			if (slashCommand) {
+			if (isLeadingSlash && slashCommand) {
 				// Valid standalone slash command
 				return new ChatRequestSlashCommandPart(slashRange, slashEditorRange, slashCommand);
-			} else if (!usedAgent) {
+			} else if (isLeadingSlash && !usedAgent) {
 				// check for with default agent for this location
 				const defaultAgent = this.agentService.getDefaultAgent(location, context?.mode);
 				const subCommand = defaultAgent?.slashCommands.find(c => c.name === command);

@@ -484,6 +484,8 @@ export class TabbedModelPicker extends Disposable {
 			this._activeDestination = this._destinationForSelectedModel(destinations, context) ?? destinations[0].id;
 		}
 
+		const configuredListHeight = this._configurationService.getValue<number>(ChatConfiguration.ModelPickerHeight);
+		const listHeight = typeof configuredListHeight === 'number' && Number.isFinite(configuredListHeight) && configuredListHeight > 0 ? configuredListHeight : undefined;
 		this._widget.show<IActionWidgetDropdownAction>({
 			user: 'ChatTabbedModelPicker',
 			anchor,
@@ -498,6 +500,7 @@ export class TabbedModelPicker extends Disposable {
 			// upgrade would unlock, which is too short to hold another provider's models.
 			sizingTab: this._hasBuiltInChoices(context) ? MODEL_PICKER_BUILT_IN_DESTINATION : undefined,
 			sizingKey: step ? 'comparison' : 'single',
+			listHeight,
 			contextViewLayer: this._contextViewLayer,
 			tabBarActions: this._buildTabBarActions(context),
 			tabBarClassName: 'chat-model-picker-tabbar',

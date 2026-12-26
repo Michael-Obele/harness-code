@@ -414,29 +414,34 @@ class InputEditorDecorations extends Disposable {
 		const agentPart = parsedRequest.find((p): p is ChatRequestAgentPart => p instanceof ChatRequestAgentPart);
 		const agentSubcommandPart = parsedRequest.find((p): p is ChatRequestAgentSubcommandPart => p instanceof ChatRequestAgentSubcommandPart);
 		const slashCommandPart = parsedRequest.find((p): p is ChatRequestSlashCommandPart => p instanceof ChatRequestSlashCommandPart);
-		const slashPromptPart = parsedRequest.find((p): p is ChatRequestSlashPromptPart => p instanceof ChatRequestSlashPromptPart);
+		const slashPromptParts = parsedRequest.filter((p): p is ChatRequestSlashPromptPart => p instanceof ChatRequestSlashPromptPart);
 
 		// first, fetch all async context
-		const promptSlashCommand = slashPromptPart ? await this.customizationHarnessService.resolvePromptSlashCommand(slashPromptPart.name, viewModel.sessionResource, token) : undefined;
+		const resolvedPromptSlashCommands = await Promise.all(slashPromptParts.map(part =>
+			this.customizationHarnessService.resolvePromptSlashCommand(part.name, viewModel.sessionResource, token)));
 		if (token.isCancellationRequested || editor !== this.widget.inputEditor) {
 			// a new update came in while we were waiting
 			return;
 		}
 
-		if (slashPromptPart && promptSlashCommand) {
-			const onlyPromptCommandAndWhitespace = slashPromptPart && parsedRequest.every(isWhitespaceOrPromptPart);
-			if (onlyPromptCommandAndWhitespace && exactlyOneSpaceAfterPart(parsedRequest, slashPromptPart) && promptSlashCommand) {
-				const description = promptSlashCommand.argumentHint;
-				if (description) {
-					this.widget.inputEditor.setDecorationsByType(decorationDescription, placeholderDecorationType, [{
-						range: getRangeForPlaceholder(slashPromptPart.editorRange),
-						renderOptions: {
-							after: {
-								contentText: description,
-								color: this.getPlaceholderColor(),
+		const resolvedPromptParts = slashPromptParts.map((part, index) => ({ part, promptSlashCommand: resolvedPromptSlashCommands[index] }));
+
+		const onlyPromptCommandAndWhitespace = parsedRequest.every(isWhitespaceOrPromptPart);
+		if (onlyPromptCommandAndWhitespace) {
+			for (const { part, promptSlashCommand } of resolvedPromptParts) {
+				if (promptSlashCommand && exactlyOneSpaceAfterPart(parsedRequest, part)) {
+					const description = promptSlashCommand.argumentHint;
+					if (description) {
+						this.widget.inputEditor.setDecorationsByType(decorationDescription, placeholderDecorationType, [{
+							range: getRangeForPlaceholder(part.editorRange),
+							renderOptions: {
+								after: {
+									contentText: description,
+									color: this.getPlaceholderColor(),
+								}
 							}
-						}
-					}]);
+						}]);
+					}
 				}
 			}
 		}
@@ -452,14 +457,17 @@ class InputEditorDecorations extends Disposable {
 			textDecorations.push({ range: slashCommandPart.editorRange, hoverMessage: new MarkdownString(slashCommandPart.slashCommand.detail) });
 		}
 
-		if (slashPromptPart && promptSlashCommand) {
+		for (const { part, promptSlashCommand } of resolvedPromptParts) {
+			if (!promptSlashCommand) {
+				continue;
+			}
 			if (hasReadableCustomizationContent(promptSlashCommand.uri)) {
-				clickableDecorations.push(this.createClickableReferenceDecoration(slashPromptPart.editorRange, promptSlashCommand.uri, promptSlashCommand.description));
-				this.widget.inputEditor.setDecorationsByType(decorationDescription, clickableSlashPromptTextDecorationType, clickableDecorations);
+				clickableDecorations.push(this.createClickableReferenceDecoration(part.editorRange, promptSlashCommand.uri, promptSlashCommand.description));
 			} else {
-				textDecorations.push({ range: slashPromptPart.editorRange, hoverMessage: new MarkdownString().appendText(promptSlashCommand.description ?? '') });
+				textDecorations.push({ range: part.editorRange, hoverMessage: new MarkdownString().appendText(promptSlashCommand.description ?? '') });
 			}
 		}
+		this.widget.inputEditor.setDecorationsByType(decorationDescription, clickableSlashPromptTextDecorationType, clickableDecorations);
 
 		this.widget.inputEditor.setDecorationsByType(decorationDescription, slashCommandTextDecorationType, textDecorations);
 
