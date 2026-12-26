@@ -91,6 +91,8 @@ jobs:
 
       - name: Build Linux client
         run: pnpm run gulp "vscode-linux-${{ matrix.arch }}"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and mix in CLI tunnel binary
         run: |
@@ -141,7 +143,7 @@ jobs:
         include:
           - arch: arm64
             runner: macos-latest
-            nodeHeap: 6144
+            nodeHeap: 5120
           - arch: x64
             runner: macos-26-intel
             nodeHeap: 10240
@@ -186,6 +188,8 @@ jobs:
 
       - name: Build macOS client
         run: pnpm run gulp "vscode-darwin-${{ matrix.arch }}"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and mix in CLI tunnel binary
         run: |
@@ -292,6 +296,8 @@ jobs:
 
       - name: Build Windows client
         run: pnpm run gulp "vscode-win32-${{ matrix.arch }}"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build Inno updater
         run: pnpm run gulp "vscode-win32-${{ matrix.arch }}-inno-updater"
