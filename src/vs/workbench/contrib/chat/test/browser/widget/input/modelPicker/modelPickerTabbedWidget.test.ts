@@ -1884,6 +1884,31 @@ suite('TabbedModelPicker', () => {
 		});
 	}
 
+	test('marks pinned models with a leading bar and Pinned pill in the list and in search, unlike unpinned rows', () => {
+		const { popup } = createPicker({ pinnedModelIds: ['copilot/Second'] });
+		const rows = () => Array.from(popup.querySelectorAll<HTMLElement>('.chat-model-picker-model'), row => ({
+			title: row.querySelector('.title')?.textContent,
+			pinned: row.classList.contains('chat-model-picker-pinned'),
+			badge: row.querySelector('.chat-model-picker-pinned-badge')?.textContent ?? null,
+			accessible: row.getAttribute('aria-label')?.includes('Pinned') ?? false,
+		}));
+		const listed = rows();
+		element(popup, '[data-id="search"]').click();
+		const input = popup.querySelector<HTMLInputElement>('input')!;
+		input.value = 'Second';
+		input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+		assert.deepStrictEqual({ listed, searched: rows() }, {
+			listed: [
+				{ title: 'Second', pinned: true, badge: 'Pinned', accessible: true },
+				{ title: 'First', pinned: false, badge: null, accessible: false },
+				{ title: 'Fixed', pinned: false, badge: null, accessible: false },
+			],
+			searched: [
+				{ title: 'Second', pinned: true, badge: 'Pinned', accessible: true },
+			],
+		});
+	});
+
 	test('badges a collapsed speed pair and names the actual organization-default variant in Details', () => {
 		const { picker, popup, selections } = createPicker({
 			policyDefault: 'example-2.5-fast',

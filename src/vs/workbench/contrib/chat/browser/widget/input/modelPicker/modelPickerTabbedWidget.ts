@@ -1417,6 +1417,9 @@ export class TabbedModelPicker extends Disposable {
 				: getModelConfigDescription(model, context.configurationAccess, useModelConfigurationSchema);
 		const defaultModel = this._getOrganizationDefaultForModel(model, context);
 		const defaultDescription = defaultModel && getOrganizationDefaultDescription(defaultModel);
+		// The Pinned separator alone does not survive scrolling or search, where sections
+		// collapse into one sorted list, so the row itself carries the pin state too.
+		const isPinned = this._pinnedVariantIds(model.identifier, context).length > 0;
 		// Auto opens its tiers like any model's details; HydraFusion only when it has tiers of its own, and
 		// Copilot Fusion only when it offers something to configure, which it does not in inline chat.
 		const fusionWithoutConfiguration = !!model.metadata.autoModelFusion
@@ -1442,6 +1445,11 @@ export class TabbedModelPicker extends Disposable {
 			description: modelBadge || routingBadge || fusionRecommendedBadge ? undefined : action.description,
 			badge: modelBadge?.text ?? routingBadge ?? fusionRecommendedBadge,
 			additionalBadges: [
+				...(isPinned ? [{
+					label: localize('chat.modelPicker.pinned', "Pinned"),
+					className: 'chat-model-picker-pinned-badge',
+					tooltip: localize('chat.modelPicker.pinnedBadgeDescription', "Pinned: kept at the top of the model list"),
+				}] : []),
 				...(this._getOrganizationDefaultBadges(model, context) ?? []),
 				...(context.agentModelPreferences && resolveAgentModelPreferences(context.agentModelPreferences.models, context.models).some(candidate => candidate.identifier === model.identifier)
 					? [{ label: context.agentModelPreferences.required ? localize('chat.modelPicker.agentRequired', "Agent Required") : localize('chat.modelPicker.agentPreferred', "Agent Preferred") }]
@@ -1458,7 +1466,7 @@ export class TabbedModelPicker extends Disposable {
 			hideIcon: false,
 			section,
 			disabled: comparisonDisabled,
-			className: ['chat-model-picker-model', ...(!step && action.checked ? ['chat-model-picker-current'] : []), ...(step?.multiple && comparisonChecked ? ['chat-model-picker-comparison-checked'] : []), ...(badgeClassName ? [badgeClassName] : [])].join(' '),
+			className: ['chat-model-picker-model', ...(isPinned ? ['chat-model-picker-pinned'] : []), ...(!step && action.checked ? ['chat-model-picker-current'] : []), ...(step?.multiple && comparisonChecked ? ['chat-model-picker-comparison-checked'] : []), ...(badgeClassName ? [badgeClassName] : [])].join(' '),
 			toolbarLabels: true,
 			// An on-device model's details page is its family's.
 			toolbarActions: !hasDetails

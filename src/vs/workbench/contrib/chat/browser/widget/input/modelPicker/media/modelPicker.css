@@ -607,6 +607,14 @@
 	color: var(--vscode-button-background);
 }
 
+/* A pinned row's leading bar + Pinned pill (below) mark it without shifting the label
+ * column unpinned rows share, and stay visible in search where the Pinned heading is gone.
+ * The shadow draws no border, so nothing moves; forced-colors drops shadows, but the
+ * pill's text still carries the state there. */
+.action-widget .chat-model-picker-tabbed .monaco-list-row.chat-model-picker-pinned {
+	box-shadow: inset 3px 0 0 var(--vscode-button-background);
+}
+
 .action-widget .chat-model-picker-tabbed .monaco-list-row.chat-model-picker-model > .title {
 	flex: 0 1 auto;
 	min-width: 0;
@@ -886,8 +894,9 @@
 	pointer-events: none;
 }
 
-/* The organization default's pill outranks the transparent badge every model row starts from. */
+/* The organization default's and pinned pills outrank the transparent badge every model row starts from. */
 .action-widget .chat-model-picker-tabbed .monaco-list-row.action .action-item-badge.chat-model-picker-org-default-badge,
+.action-widget .chat-model-picker-tabbed .monaco-list-row.action .action-item-badge.chat-model-picker-pinned-badge,
 .action-widget .chat-model-picker-tabbed .monaco-list-row.chat-model-picker-badge-preview > .action-item-badge,
 .action-widget .chat-model-picker-tabbed .monaco-list-row.chat-model-picker-badge-active > .action-item-badge {
 	flex: 0 0 auto;
