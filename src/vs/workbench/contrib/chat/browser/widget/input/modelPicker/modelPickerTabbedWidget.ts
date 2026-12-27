@@ -47,6 +47,7 @@ import { IModelCardOptions, IPricingDisclosure, ModelCard } from './modelPickerC
 import { ModelRouterDetails } from './modelPickerRouterDetails.js';
 import { getPreferredSpeedVariant, IModelSpeedVariants } from './modelPickerVariants.js';
 import { getModelBadge, getOrganizationDefaultDescription, getOrganizationDefaultModel, IOrganizationDefaultModel, organizationDefaultLabel } from './modelPickerBadges.js';
+import { getModelCostSummary } from './modelPickerDetails.js';
 import { buildModelToProviderGroupMap, createModelAction, createUnavailableModelItem, getModelRouterWarning, getUnavailableReason, IModelPickerOrganizationSupport, IProviderGroupInfo, requiresNewerVSCode } from './modelPickerItemPrimitives.js';
 import { getModelPickerAccessibilityProvider, getModelPickerControlModels, NEW_MODEL_ROUTER_ACTION_ID } from './modelPickerItems.js';
 import { compareModelNames } from './modelPickerLineage.js';
@@ -1428,6 +1429,7 @@ export class TabbedModelPicker extends Disposable {
 		// The section headings alone do not survive search, where sections collapse into
 		// one sorted list, so a search row names its own pin state (see additionalBadges).
 		const isPinned = this._pinnedVariantIds(model.identifier, context).length > 0;
+		const costSummary = getModelCostSummary(model.metadata);
 		// Auto opens its tiers like any model's details; HydraFusion only when it has tiers of its own, and
 		// Copilot Fusion only when it offers something to configure, which it does not in inline chat.
 		const fusionWithoutConfiguration = !!model.metadata.autoModelFusion
@@ -1450,7 +1452,9 @@ export class TabbedModelPicker extends Disposable {
 			kind: ActionListItemKind.Action,
 			label: rowLabel,
 			...(descriptionLine ? { detail: descriptionLine, heightInLines: 2 } : {}),
-			description: modelBadge || routingBadge || fusionRecommendedBadge ? undefined : action.description,
+			// The badge takes the description's place when there is one, but the cost
+			// summary still shows: it is the one trailing fact the badge does not carry.
+			description: modelBadge || routingBadge || fusionRecommendedBadge ? costSummary : action.description,
 			badge: modelBadge?.text ?? routingBadge ?? fusionRecommendedBadge,
 			additionalBadges: [
 				...(this._getOrganizationDefaultBadges(model, context) ?? []),
@@ -1472,7 +1476,7 @@ export class TabbedModelPicker extends Disposable {
 			],
 			ariaDescription: localDirect
 				? localDirect.ariaDescription
-				: [ariaDescription, configDescription, fileDescription].filter(Boolean).join(', '),
+				: [ariaDescription, configDescription, fileDescription, ...(costSummary && !ariaDescription?.includes(costSummary) ? [costSummary] : [])].filter(Boolean).join(', '),
 			// Right Arrow on the row opens the same details as its button.
 			opensDialog: hasDetails,
 			group: { title: '', icon: step ? (comparisonChecked ? Codicon.check : Codicon.blank) : action.icon ?? ThemeIcon.fromId(action.checked ? Codicon.check.id : Codicon.blank.id) },

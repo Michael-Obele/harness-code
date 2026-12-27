@@ -1917,6 +1917,26 @@ suite('TabbedModelPicker', () => {
 		});
 	});
 
+	test('shows In, Out and Cache Read costs from the model cost metrics on the row', () => {
+		const first = model('First');
+		const { popup } = createPicker({
+			models: [
+				{ ...first, metadata: { ...first.metadata, inputCost: 10, outputCost: 50, cacheCost: 1.5 } },
+				model('Second'),
+			],
+		});
+		const row = (title: string) => Array.from(popup.querySelectorAll<HTMLElement>('.chat-model-picker-model')).find(candidate => candidate.querySelector('.title')?.textContent === title)!;
+		assert.deepStrictEqual({
+			priced: row('First').querySelector('.description')?.textContent,
+			pricedAria: row('First').getAttribute('aria-label')?.includes('In: 10 · Out: 50 · Cache: 1.5'),
+			unpriced: row('Second').querySelector('.description')?.textContent ?? null,
+		}, {
+			priced: 'In: 10 · Out: 50 · Cache: 1.5',
+			pricedAria: true,
+			unpriced: '',
+		});
+	});
+
 	test('badges a collapsed speed pair and names the actual organization-default variant in Details', () => {
 		const { picker, popup, selections } = createPicker({
 			policyDefault: 'example-2.5-fast',
