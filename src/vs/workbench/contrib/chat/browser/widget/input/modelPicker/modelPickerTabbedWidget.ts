@@ -1102,6 +1102,11 @@ export class TabbedModelPicker extends Disposable {
 		// pinned, instead of repeating the state on every row. With nothing pinned there
 		// is no boundary to mark and the shortlist stays unlabelled as before.
 		const notPinnedLabel = sections.pinned.length ? localize('chat.modelPicker.notPinned', "Not pinned") : undefined;
+		// A plain rule closes the pinned group, so where it ends is visible before the
+		// demarcation header names what follows.
+		if (notPinnedLabel && (sections.suggested.length || sections.unavailable.length)) {
+			items.push({ kind: ActionListItemKind.Separator });
+		}
 		// When Copilot offers no model to pick by hand, though, the plan is Auto alone, and
 		// the models it lacks are headed as what an upgrade would add.
 		const upsellLabel = isBuiltIn && !this._fallbackModel(context)
