@@ -1445,15 +1445,21 @@ export class TabbedModelPicker extends Disposable {
 			description: modelBadge || routingBadge || fusionRecommendedBadge ? undefined : action.description,
 			badge: modelBadge?.text ?? routingBadge ?? fusionRecommendedBadge,
 			additionalBadges: [
-				...(isPinned ? [{
-					label: localize('chat.modelPicker.pinned', "Pinned"),
-					className: 'chat-model-picker-pinned-badge',
-					tooltip: localize('chat.modelPicker.pinnedBadgeDescription', "Pinned: kept at the top of the model list"),
-				}] : []),
 				...(this._getOrganizationDefaultBadges(model, context) ?? []),
 				...(context.agentModelPreferences && resolveAgentModelPreferences(context.agentModelPreferences.models, context.models).some(candidate => candidate.identifier === model.identifier)
 					? [{ label: context.agentModelPreferences.required ? localize('chat.modelPicker.agentRequired', "Agent Required") : localize('chat.modelPicker.agentPreferred', "Agent Preferred") }]
 					: []),
+				// Every row names its pin state in the same trailing slot, so an unpinned row
+				// is marked as such instead of merely lacking the pinned row's pill.
+				isPinned ? {
+					label: localize('chat.modelPicker.pinned', "Pinned"),
+					className: 'chat-model-picker-pinned-badge',
+					tooltip: localize('chat.modelPicker.pinnedBadgeDescription', "Pinned: kept at the top of the model list"),
+				} : {
+					label: localize('chat.modelPicker.notPinned', "Not pinned"),
+					className: 'chat-model-picker-not-pinned-badge',
+					tooltip: localize('chat.modelPicker.notPinnedBadgeDescription', "Not pinned: pin this model from its Details to keep it at the top of the list"),
+				},
 			],
 			ariaDescription: localDirect
 				? localDirect.ariaDescription
@@ -1466,7 +1472,7 @@ export class TabbedModelPicker extends Disposable {
 			hideIcon: false,
 			section,
 			disabled: comparisonDisabled,
-			className: ['chat-model-picker-model', ...(isPinned ? ['chat-model-picker-pinned'] : []), ...(!step && action.checked ? ['chat-model-picker-current'] : []), ...(step?.multiple && comparisonChecked ? ['chat-model-picker-comparison-checked'] : []), ...(badgeClassName ? [badgeClassName] : [])].join(' '),
+			className: ['chat-model-picker-model', isPinned ? 'chat-model-picker-pinned' : 'chat-model-picker-not-pinned', ...(!step && action.checked ? ['chat-model-picker-current'] : []), ...(step?.multiple && comparisonChecked ? ['chat-model-picker-comparison-checked'] : []), ...(badgeClassName ? [badgeClassName] : [])].join(' '),
 			toolbarLabels: true,
 			// An on-device model's details page is its family's.
 			toolbarActions: !hasDetails

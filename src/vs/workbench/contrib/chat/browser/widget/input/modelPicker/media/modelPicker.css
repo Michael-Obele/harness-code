@@ -607,12 +607,16 @@
 	color: var(--vscode-button-background);
 }
 
-/* A pinned row's leading bar + Pinned pill (below) mark it without shifting the label
- * column unpinned rows share, and stay visible in search where the Pinned heading is gone.
- * The shadow draws no border, so nothing moves; forced-colors drops shadows, but the
- * pill's text still carries the state there. */
+/* The leading bar marks a row's pin state without shifting the label column, and stays
+ * visible in search where the Pinned heading is gone: solid accent when pinned, a faint
+ * track in the same slot when not. The shadow draws no border, so nothing moves;
+ * forced-colors drops shadows, but the pill text still carries the state there. */
 .action-widget .chat-model-picker-tabbed .monaco-list-row.chat-model-picker-pinned {
 	box-shadow: inset 3px 0 0 var(--vscode-button-background);
+}
+
+.action-widget .chat-model-picker-tabbed .monaco-list-row.chat-model-picker-not-pinned {
+	box-shadow: inset 3px 0 0 color-mix(in srgb, var(--vscode-foreground) 15%, transparent);
 }
 
 .action-widget .chat-model-picker-tabbed .monaco-list-row.chat-model-picker-model > .title {
@@ -907,6 +911,21 @@
 	font-size: var(--vscode-fontSize-label2);
 	font-weight: var(--vscode-fontWeight-regular);
 	line-height: var(--vscode-spacing-size160);
+}
+
+/* Not pinned gets the same pill shape in a muted outline, so both states are marked
+ * rather than one being the absence of the other's marker. */
+.action-widget .chat-model-picker-tabbed .monaco-list-row.action .action-item-badge.chat-model-picker-not-pinned-badge {
+	flex: 0 0 auto;
+	padding: var(--vscode-spacing-sizeNone) var(--vscode-spacing-size60);
+	border-radius: var(--vscode-cornerRadius-circle);
+	color: var(--vscode-descriptionForeground);
+	background: transparent;
+	box-shadow: inset 0 0 0 var(--vscode-strokeThickness) var(--vscode-contrastBorder, transparent);
+	font-size: var(--vscode-fontSize-label2);
+	font-weight: var(--vscode-fontWeight-regular);
+	line-height: var(--vscode-spacing-size160);
+	white-space: nowrap;
 }
 
 .action-widget .chat-model-picker-tabbed .monaco-list-row.separator.has-label {
