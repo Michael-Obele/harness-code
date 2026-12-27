@@ -2,6 +2,14 @@
 [![Feature Requests](https://img.shields.io/github/issues/microsoft/vscode/feature-request.svg)](https://github.com/microsoft/vscode/issues?q=is%3Aopen+is%3Aissue+label%3Afeature-request+sort%3Areactions-%2B1-desc)
 [![Bugs](https://img.shields.io/github/issues/microsoft/vscode/bug.svg)](https://github.com/microsoft/vscode/issues?utf8=✓&q=is%3Aissue+is%3Aopen+label%3Abug)
 
+## VS Code Harness (this fork)
+
+Since the VS Code team has refused to keep the local harness, I made a fork where I plan to keep it and keep receiving updates from VS Code upstream. I first tried the extension route and it just doesn't work properly, so I forked VS Code itself (`microsoft/vscode`, branch `harness/main`) to keep the local harness there past the February 2027 removal. Local chats run on your own machine and your skills and prompt files work in them as normal.
+
+We added some features to the fork along the way, and other feature requests are welcome so we can continue to improve the harness ourselves.
+
+This installs next to stock VS Code with its own name, settings, and data folder, so the two don't mix. Every day it pulls the newest stable VS Code release, checks that my changes still work, and pushes only if the checks pass. Builds for Windows, macOS, and Linux (x64 and arm64) go up on GitHub Releases. The build steps, the checks, and how the upstream merges work are in [HARNESS.md](HARNESS.md). Everything below this section is the upstream VS Code README.
+
 ## The Repository
 
 This repository ("`Code - OSS`") is where we (Microsoft) develop the [Visual Studio Code](https://code.visualstudio.com) product together with the community. Not only do we work on code and issues here, but we also publish our [roadmap](https://github.com/microsoft/vscode/wiki/Roadmap), [monthly iteration plans](https://github.com/microsoft/vscode/wiki/Iteration-Plans), and our [endgame plans](https://github.com/microsoft/vscode/wiki/Running-the-Endgame). This source code is available to everyone under the standard [MIT license](https://github.com/microsoft/vscode/blob/main/LICENSE.txt).
