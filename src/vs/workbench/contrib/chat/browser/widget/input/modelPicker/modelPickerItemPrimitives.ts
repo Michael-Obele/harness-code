@@ -20,7 +20,6 @@ import { ChatEntitlement, IChatEntitlementService } from '../../../../../../serv
 import { getOrganizationSupportActionLabel } from '../../../../../../services/policies/common/organizationSupport.js';
 import { getLanguageModelProviderDisplayName, getLanguageModelProviderIcon, IModelControlEntry, ILanguageModelChatMetadata, ILanguageModelChatMetadataAndIdentifier, ILanguageModelsService, LanguageModelProviderIcon } from '../../../../common/languageModels.js';
 import { languageModelSourcePresentationRegistry } from '../../../../common/languageModelSourcePresentation.js';
-import { getModelCostSummary } from './modelPickerDetails.js';
 import { getPriceCategoryLabel, isAutoModel, isModelRouter, isMultiplierPricing } from './modelPickerPresentation.js';
 
 export function isVersionAtLeast(current: string, required: string): boolean {
@@ -130,7 +129,7 @@ export function createModelAction(
 	const detail = suppressVendorInDetail ? undefined : model.metadata.detail;
 	const promo = ILanguageModelChatMetadata.hasPromoDiscount(model.metadata) ? model.metadata.promo : undefined;
 	const promoDetail = promo ? localize('chat.promo.discount', "{0}% discount", promo.discountPercent) : undefined;
-	const textParts = [detail, promoDetail, pricingForDescription, getModelCostSummary(model.metadata)].filter(Boolean);
+	const textParts = [detail, promoDetail, pricingForDescription].filter(Boolean);
 	const textDescription = textParts.length > 0 ? textParts.join(' · ') : undefined;
 	const action: IActionWidgetDropdownAction & { section?: string } = {
 		id: model.identifier,

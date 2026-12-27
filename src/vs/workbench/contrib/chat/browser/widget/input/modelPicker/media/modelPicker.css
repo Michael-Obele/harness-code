@@ -922,8 +922,19 @@
 	gap: var(--vscode-spacing-size60);
 }
 
-/* A labelled heading trails a rule to the edge, so a section boundary reads as one
- * line with its text at the leading end (the unlabelled separator's line, kept). */
+/* A labelled heading is ruled off above and trails a rule to the edge, so a section
+ * boundary reads as one line with its text at the leading end, and the line sits
+ * directly under the group above it (where that group ends). */
+.action-widget .chat-model-picker-tabbed .monaco-list-row.separator.has-label {
+	border-top: var(--vscode-strokeThickness) solid var(--vscode-menu-separatorBackground, var(--vscode-editorWidget-border));
+}
+
+/* The first row of a group with no heading of its own (the Other Models toggle, or
+ * the first other model listed directly) carries the same top rule instead. */
+.action-widget .chat-model-picker-tabbed .monaco-list-row.chat-model-picker-demarcation {
+	border-top: var(--vscode-strokeThickness) solid var(--vscode-menu-separatorBackground, var(--vscode-editorWidget-border));
+}
+
 .action-widget .chat-model-picker-tabbed .monaco-list-row.separator.has-label:not(.has-detail)::after {
 	content: '';
 	flex: 1 1 auto;

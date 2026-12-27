@@ -47,7 +47,6 @@ import { IModelCardOptions, IPricingDisclosure, ModelCard } from './modelPickerC
 import { ModelRouterDetails } from './modelPickerRouterDetails.js';
 import { getPreferredSpeedVariant, IModelSpeedVariants } from './modelPickerVariants.js';
 import { getModelBadge, getOrganizationDefaultDescription, getOrganizationDefaultModel, IOrganizationDefaultModel, organizationDefaultLabel } from './modelPickerBadges.js';
-import { getModelCostSummary } from './modelPickerDetails.js';
 import { buildModelToProviderGroupMap, createModelAction, createUnavailableModelItem, getModelRouterWarning, getUnavailableReason, IModelPickerOrganizationSupport, IProviderGroupInfo, requiresNewerVSCode } from './modelPickerItemPrimitives.js';
 import { getModelPickerAccessibilityProvider, getModelPickerControlModels, NEW_MODEL_ROUTER_ACTION_ID } from './modelPickerItems.js';
 import { compareModelNames } from './modelPickerLineage.js';
@@ -160,7 +159,9 @@ export class TabbedModelPicker extends Disposable {
 	private readonly _onDidChangePricingDisclosure = this._register(new Emitter<void>());
 	/** Shared by every card, and remembered, so the breakdown is opened once rather than per model. */
 	private readonly _pricingDisclosure: IPricingDisclosure = {
-		isExpanded: () => this._storageService.getBoolean(PRICING_EXPANDED_STORAGE_KEY, StorageScope.APPLICATION, false),
+		// Open by default: the breakdown is part of choosing a model, not an afterthought
+		// buried behind a disclosure most people never open. Remembered once toggled.
+		isExpanded: () => this._storageService.getBoolean(PRICING_EXPANDED_STORAGE_KEY, StorageScope.APPLICATION, true),
 		setExpanded: expanded => {
 			this._storageService.store(PRICING_EXPANDED_STORAGE_KEY, expanded, StorageScope.APPLICATION, StorageTarget.USER);
 			this._onDidChangePricingDisclosure.fire();
@@ -1103,11 +1104,10 @@ export class TabbedModelPicker extends Disposable {
 		// pinned, instead of repeating the state on every row. With nothing pinned there
 		// is no boundary to mark and the shortlist stays unlabelled as before.
 		const notPinnedLabel = sections.pinned.length ? localize('chat.modelPicker.notPinned', "Not pinned") : undefined;
-		// A plain rule closes the pinned group, so where it ends is visible before the
-		// demarcation header names what follows.
-		if (notPinnedLabel && (sections.suggested.length || sections.unavailable.length)) {
-			items.push({ kind: ActionListItemKind.Separator });
-		}
+		// Whether the shortlist is absent (below), the row that starts the unpinned
+		// group carries the demarcation class, whose top border rules it off from the
+		// pinned group above.
+		const demarcatesOtherModels = !!notPinnedLabel && !sections.suggested.length && !sections.unavailable.length;
 		// When Copilot offers no model to pick by hand, though, the plan is Auto alone, and
 		// the models it lacks are headed as what an upgrade would add.
 		const upsellLabel = isBuiltIn && !this._fallbackModel(context)
@@ -1135,11 +1135,11 @@ export class TabbedModelPicker extends Disposable {
 					hideIcon: false,
 					section: OTHER_MODELS_SECTION,
 					isSectionToggle: true,
-					className: 'chat-model-picker-section-toggle',
+					className: 'chat-model-picker-section-toggle' + (demarcatesOtherModels ? ' chat-model-picker-demarcation' : ''),
 				});
 			}
-			for (const model of sections.other) {
-				items.push(this._createModelItem(model, context, section));
+			for (const [index, model] of sections.other.entries()) {
+				items.push(this._createModelItem(model, context, section, undefined, demarcatesOtherModels && !collapsible && index === 0));
 			}
 		}
 		return items;
@@ -1352,6 +1352,7 @@ export class TabbedModelPicker extends Disposable {
 		context: ITabbedModelPickerContext,
 		section?: string,
 		providerLabel?: string,
+		demarcation?: boolean,
 	): IActionListItem<IActionWidgetDropdownAction> {
 		const comparison = context.comparison;
 		const step = comparison?.state.get();
@@ -1429,7 +1430,6 @@ export class TabbedModelPicker extends Disposable {
 		// The section headings alone do not survive search, where sections collapse into
 		// one sorted list, so a search row names its own pin state (see additionalBadges).
 		const isPinned = this._pinnedVariantIds(model.identifier, context).length > 0;
-		const costSummary = getModelCostSummary(model.metadata);
 		// Auto opens its tiers like any model's details; HydraFusion only when it has tiers of its own, and
 		// Copilot Fusion only when it offers something to configure, which it does not in inline chat.
 		const fusionWithoutConfiguration = !!model.metadata.autoModelFusion
@@ -1452,9 +1452,7 @@ export class TabbedModelPicker extends Disposable {
 			kind: ActionListItemKind.Action,
 			label: rowLabel,
 			...(descriptionLine ? { detail: descriptionLine, heightInLines: 2 } : {}),
-			// The badge takes the description's place when there is one, but the cost
-			// summary still shows: it is the one trailing fact the badge does not carry.
-			description: modelBadge || routingBadge || fusionRecommendedBadge ? costSummary : action.description,
+			description: modelBadge || routingBadge || fusionRecommendedBadge ? undefined : action.description,
 			badge: modelBadge?.text ?? routingBadge ?? fusionRecommendedBadge,
 			additionalBadges: [
 				...(this._getOrganizationDefaultBadges(model, context) ?? []),
@@ -1476,7 +1474,7 @@ export class TabbedModelPicker extends Disposable {
 			],
 			ariaDescription: localDirect
 				? localDirect.ariaDescription
-				: [ariaDescription, configDescription, fileDescription, ...(costSummary && !ariaDescription?.includes(costSummary) ? [costSummary] : [])].filter(Boolean).join(', '),
+				: [ariaDescription, configDescription, fileDescription].filter(Boolean).join(', '),
 			// Right Arrow on the row opens the same details as its button.
 			opensDialog: hasDetails,
 			group: { title: '', icon: step ? (comparisonChecked ? Codicon.check : Codicon.blank) : action.icon ?? ThemeIcon.fromId(action.checked ? Codicon.check.id : Codicon.blank.id) },
@@ -1485,7 +1483,7 @@ export class TabbedModelPicker extends Disposable {
 			hideIcon: false,
 			section,
 			disabled: comparisonDisabled,
-			className: ['chat-model-picker-model', ...(!step && action.checked ? ['chat-model-picker-current'] : []), ...(step?.multiple && comparisonChecked ? ['chat-model-picker-comparison-checked'] : []), ...(badgeClassName ? [badgeClassName] : [])].join(' '),
+			className: ['chat-model-picker-model', ...(demarcation ? ['chat-model-picker-demarcation'] : []), ...(!step && action.checked ? ['chat-model-picker-current'] : []), ...(step?.multiple && comparisonChecked ? ['chat-model-picker-comparison-checked'] : []), ...(badgeClassName ? [badgeClassName] : [])].join(' '),
 			toolbarLabels: true,
 			// An on-device model's details page is its family's.
 			toolbarActions: !hasDetails

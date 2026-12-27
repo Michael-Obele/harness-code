@@ -187,6 +187,7 @@ suite('TabbedModelPicker', () => {
 		comparisonKeybinding?: number;
 		providerPlaceholders?: ITabbedModelPickerContext['providerPlaceholders'];
 		beforeSave?: (values: IStringDictionary<unknown>) => Promise<void>;
+		isUBB?: boolean;
 		comparison?: IModelPickerComparison;
 		comparisonModels?: ILanguageModelChatMetadataAndIdentifier[];
 		localModels?: IModelPickerLocalModels;
@@ -319,7 +320,7 @@ suite('TabbedModelPicker', () => {
 			comparisonModels: options.comparisonModels,
 			pinnedModelIds: options.pinnedModelIds ?? [],
 			controlModels: options.controlModels ?? Object.fromEntries(availableModels.map(model => [model.metadata.id, { exists: true, featured: true, label: model.metadata.name }])),
-			configurationAccess: access, isUBB: false, showManageModels: options.showManageModels ?? false, manageModelsDisabledReason: options.manageModelsDisabledReason, providerPlaceholders: options.providerPlaceholders ?? [],
+			configurationAccess: access, isUBB: options.isUBB ?? false, showManageModels: options.showManageModels ?? false, manageModelsDisabledReason: options.manageModelsDisabledReason, providerPlaceholders: options.providerPlaceholders ?? [],
 			unavailableContext: { show: !!options.showUnavailable, currentVSCodeVersion: '1.140.0', manageSettingsUrl: options.manageSettingsUrl, organizationSupport: options.organizationSupport, updateStateType: StateType.Idle },
 			onUnavailableLinkClick: () => { },
 			onSelect: model => selections.push(model.identifier),
@@ -1917,24 +1918,46 @@ suite('TabbedModelPicker', () => {
 		});
 	});
 
-	test('shows In, Out and Cache Read costs from the model cost metrics on the row', () => {
+	test('shows detail pricing open in Details, not as noise on the list rows', () => {
 		const first = model('First');
 		const { popup } = createPicker({
+			isUBB: true,
 			models: [
 				{ ...first, metadata: { ...first.metadata, inputCost: 10, outputCost: 50, cacheCost: 1.5 } },
 				model('Second'),
 			],
 		});
 		const row = (title: string) => Array.from(popup.querySelectorAll<HTMLElement>('.chat-model-picker-model')).find(candidate => candidate.querySelector('.title')?.textContent === title)!;
+		const listedDescription = row('First').querySelector('.description')?.textContent ?? '';
+		openDetails(popup, 'First');
 		assert.deepStrictEqual({
-			priced: row('First').querySelector('.description')?.textContent,
-			pricedAria: row('First').getAttribute('aria-label')?.includes('In: 10 · Out: 50 · Cache: 1.5'),
-			unpriced: row('Second').querySelector('.description')?.textContent ?? null,
+			listedDescription,
+			expanded: popup.querySelector('.chat-model-card-pricing-toggle')?.getAttribute('aria-expanded'),
+			caption: popup.querySelector('.chat-model-card-pricing-caption')?.textContent,
+			rows: Array.from(popup.querySelectorAll('.chat-model-card-pricing-row'), pricingRow => pricingRow.textContent),
 		}, {
-			priced: 'In: 10 · Out: 50 · Cache: 1.5',
-			pricedAria: true,
-			unpriced: '',
+			listedDescription: '',
+			expanded: 'true',
+			caption: 'Credits per 1M tokens',
+			rows: ['Input10', 'Output50', 'Cache Read1.5'],
 		});
+	});
+
+	test('rules off the first directly listed other model when no shortlist heading follows the pinned group', () => {
+		// An older version on the pinned model's line, so the shortlist's latest-of-line
+		// slot is already taken by the pinned row and this model lists directly under it.
+		const { popup } = createPicker({
+			models: [model('first-2'), model('first-1', false)],
+			pinnedModelIds: ['copilot/first-2'],
+		});
+		const rows = Array.from(popup.querySelectorAll<HTMLElement>('.chat-model-picker-model'), row => ({
+			title: row.querySelector('.title')?.textContent,
+			demarcation: row.classList.contains('chat-model-picker-demarcation'),
+		}));
+		assert.deepStrictEqual(rows, [
+			{ title: 'first-2', demarcation: false },
+			{ title: 'first-1', demarcation: true },
+		]);
 	});
 
 	test('badges a collapsed speed pair and names the actual organization-default variant in Details', () => {

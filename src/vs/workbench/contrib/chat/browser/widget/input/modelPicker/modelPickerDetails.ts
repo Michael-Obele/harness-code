@@ -33,24 +33,6 @@ export function formatModelCost(cost: number | null | undefined): string {
 	return typeof cost === 'number' ? String(cost) : localize('models.cost.unknown', "Unknown");
 }
 
-/**
- * The compact one-line cost summary a picker row can carry in its trailing
- * description: the input, output and cache-read prices (credits per 1M tokens)
- * straight from the model's cost metrics, skipping any the model does not report.
- */
-export function getModelCostSummary(metadata: ILanguageModelChatMetadata): string | undefined {
-	const part = (label: string, standard: number | null | undefined, extended: number | null | undefined): string | undefined => {
-		const cost = standard ?? extended;
-		return typeof cost === 'number' ? localize('models.costSummaryPart', "{0}: {1}", label, formatModelCost(cost)) : undefined;
-	};
-	const parts = [
-		part(localize('models.inputCostShortLabel', "In"), metadata.inputCost, metadata.longContextInputCost),
-		part(localize('models.outputCostShortLabel', "Out"), metadata.outputCost, metadata.longContextOutputCost),
-		part(localize('models.cacheCostShortLabel', "Cache"), metadata.cacheCost, metadata.longContextCacheCost),
-	].filter((part): part is string => !!part);
-	return parts.length ? parts.join(' · ') : undefined;
-}
-
 /** The unit the cost numbers are given in, stated once above them. */
 export function getCreditsPerMillionTokensLabel(): string {
 	return localize('models.creditsPerMillionTokens', "Credits per 1M tokens");
