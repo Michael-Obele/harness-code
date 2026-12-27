@@ -536,7 +536,7 @@ suite('TabbedModelPicker', () => {
 		}, {
 			heading: 'Select models.', addProvider: false, comparisonScope: true, routing: false, checks: 3, checkboxes: 3, buttons: ['Done (disabled)', 'Configure Judge (disabled)'], status: '',
 			badge: '25% off', configuration: 'Low · 32K', details: 'First Details, Low · 32K',
-			accessible: 'First, 25% off, Not pinned, Effort Level: Low, Context: 32K',
+			accessible: 'First, 25% off, Effort Level: Low, Context: 32K',
 			hover: 'First · Low · 32K',
 		});
 		button('Done').click();
@@ -1875,7 +1875,8 @@ suite('TabbedModelPicker', () => {
 				hover: row.getAttribute('title')?.includes('Your organization sets First as the default for new chats.'),
 				configurationHover: row.getAttribute('title')?.includes('Low'),
 			}, {
-				badges: [badge, 'Org default', 'Not pinned'],
+				// The Copilot variant is read in search, where rows carry their pin state.
+				badges: badge === 'Copilot' ? [badge, 'Org default', 'Not pinned'] : [badge, 'Org default'],
 				configurationReadout: 'Low · 32K',
 				accessible: true,
 				hover: true,
@@ -1884,14 +1885,14 @@ suite('TabbedModelPicker', () => {
 		});
 	}
 
-	test('marks pinned and unpinned models with a leading bar and state pill in the list and in search', () => {
+	test('demarcates pinned models with section headings in the list and state pills in search only', () => {
 		const { popup } = createPicker({ pinnedModelIds: ['copilot/Second'] });
+		const headings = () => Array.from(popup.querySelectorAll('.chat-model-picker-tabbed .monaco-list-row.separator'), separator => separator.textContent ?? '');
 		const rows = () => Array.from(popup.querySelectorAll<HTMLElement>('.chat-model-picker-model'), row => ({
 			title: row.querySelector('.title')?.textContent,
-			pinned: row.classList.contains('chat-model-picker-pinned'),
-			notPinned: row.classList.contains('chat-model-picker-not-pinned'),
 			badge: row.querySelector('.chat-model-picker-pinned-badge, .chat-model-picker-not-pinned-badge')?.textContent ?? null,
 		}));
+		const listedHeadings = headings();
 		const listed = rows();
 		element(popup, '[data-id="search"]').click();
 		const input = popup.querySelector<HTMLInputElement>('input')!;
@@ -1900,17 +1901,18 @@ suite('TabbedModelPicker', () => {
 		const searched = rows();
 		input.value = 'First';
 		input.dispatchEvent(new InputEvent('input', { bubbles: true }));
-		assert.deepStrictEqual({ listed, searched, searchedUnpinned: rows() }, {
+		assert.deepStrictEqual({ listedHeadings, listed, searched, searchedUnpinned: rows() }, {
+			listedHeadings: ['Pinned', 'Not pinned'],
 			listed: [
-				{ title: 'Second', pinned: true, notPinned: false, badge: 'Pinned' },
-				{ title: 'First', pinned: false, notPinned: true, badge: 'Not pinned' },
-				{ title: 'Fixed', pinned: false, notPinned: true, badge: 'Not pinned' },
+				{ title: 'Second', badge: null },
+				{ title: 'First', badge: null },
+				{ title: 'Fixed', badge: null },
 			],
 			searched: [
-				{ title: 'Second', pinned: true, notPinned: false, badge: 'Pinned' },
+				{ title: 'Second', badge: 'Pinned' },
 			],
 			searchedUnpinned: [
-				{ title: 'First', pinned: false, notPinned: true, badge: 'Not pinned' },
+				{ title: 'First', badge: 'Not pinned' },
 			],
 		});
 	});
@@ -1967,7 +1969,7 @@ suite('TabbedModelPicker', () => {
 		assert.deepStrictEqual({ ...snapshot, selections: result.selections }, {
 			leading: ['auto', 'HydraFusion'],
 			detail: '',
-			ariaLabel: 'HydraFusion, Research preview, Not pinned',
+			ariaLabel: 'HydraFusion, Research preview',
 			chevron: false,
 			selections: [hydra.identifier],
 		});
@@ -2120,7 +2122,7 @@ suite('TabbedModelPicker', () => {
 			fusion: { height: '48px', featured: true, detail: 'Picks or combines the best models for your task', badge: '10% discount', badgeStyle: 'fusion' },
 			other: { height: '24px', featured: false, detail: '', badge: '', badgeStyle: undefined },
 			fullPrice: { height: '48px', featured: true, detail: 'Picks or combines the best models for your task', badge: 'Recommended', badgeStyle: 'fusion' },
-			fullPriceAriaLabel: 'Copilot Fusion, Recommended, Not pinned, Picks or combines the best models for your task, Effort Level: Standard',
+			fullPriceAriaLabel: 'Copilot Fusion, Recommended, Picks or combines the best models for your task, Effort Level: Standard',
 			auto: { height: '24px', featured: false, detail: '', badge: '10% discount', badgeStyle: 'preview' },
 		});
 	});
@@ -2141,7 +2143,7 @@ suite('TabbedModelPicker', () => {
 			readoutFits: readout.scrollWidth <= readout.clientWidth,
 			hover: row.title,
 		}, {
-			badges: ['10% discount', 'Org default', 'Not pinned'],
+			badges: ['10% discount', 'Org default'],
 			detail: 'Picks or combines the best models for your task',
 			orgDefaultBeneathName: true,
 			orgDefaultBeforeDetail: true,
@@ -2198,7 +2200,7 @@ suite('TabbedModelPicker', () => {
 		};
 		const expected = {
 			rows: [copilotFusionName, '--', 'First', 'Fixed', 'Second'],
-			row: { readout: undefined, ariaLabel: 'Copilot Fusion, 10% discount, Not pinned, Picks or combines the best models for your task' },
+			row: { readout: undefined, ariaLabel: 'Copilot Fusion, 10% discount, Picks or combines the best models for your task' },
 			saved: { tier: 'hydrafusion' },
 		};
 		assert.deepStrictEqual({ pinned: open('fast'), notPinned: open(undefined) }, { pinned: expected, notPinned: expected });

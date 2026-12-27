@@ -1098,17 +1098,20 @@ export class TabbedModelPicker extends Disposable {
 		};
 
 		appendSection(localize('chat.modelPicker.pinned', "Pinned"), sections.pinned);
-		// The shortlist is the default state, so it goes unlabelled. When Copilot offers no
-		// model to pick by hand, though, the plan is Auto alone, and the models it lacks
-		// are headed as what an upgrade would add.
+		// Under the pinned group, one demarcation header says the models below it are not
+		// pinned, instead of repeating the state on every row. With nothing pinned there
+		// is no boundary to mark and the shortlist stays unlabelled as before.
+		const notPinnedLabel = sections.pinned.length ? localize('chat.modelPicker.notPinned', "Not pinned") : undefined;
+		// When Copilot offers no model to pick by hand, though, the plan is Auto alone, and
+		// the models it lacks are headed as what an upgrade would add.
 		const upsellLabel = isBuiltIn && !this._fallbackModel(context)
 			? this._getUpsellSectionLabel(sections.unavailable, context)
 			: undefined;
 		if (upsellLabel) {
-			appendSection(undefined, sections.suggested);
+			appendSection(notPinnedLabel, sections.suggested);
 			appendSection(upsellLabel, [], sections.unavailable);
 		} else {
-			appendSection(undefined, sections.suggested, sections.unavailable);
+			appendSection(notPinnedLabel, sections.suggested, sections.unavailable);
 		}
 
 		if (sections.other.length) {
@@ -1417,8 +1420,8 @@ export class TabbedModelPicker extends Disposable {
 				: getModelConfigDescription(model, context.configurationAccess, useModelConfigurationSchema);
 		const defaultModel = this._getOrganizationDefaultForModel(model, context);
 		const defaultDescription = defaultModel && getOrganizationDefaultDescription(defaultModel);
-		// The Pinned separator alone does not survive scrolling or search, where sections
-		// collapse into one sorted list, so the row itself carries the pin state too.
+		// The section headings alone do not survive search, where sections collapse into
+		// one sorted list, so a search row names its own pin state (see additionalBadges).
 		const isPinned = this._pinnedVariantIds(model.identifier, context).length > 0;
 		// Auto opens its tiers like any model's details; HydraFusion only when it has tiers of its own, and
 		// Copilot Fusion only when it offers something to configure, which it does not in inline chat.
@@ -1449,9 +1452,10 @@ export class TabbedModelPicker extends Disposable {
 				...(context.agentModelPreferences && resolveAgentModelPreferences(context.agentModelPreferences.models, context.models).some(candidate => candidate.identifier === model.identifier)
 					? [{ label: context.agentModelPreferences.required ? localize('chat.modelPicker.agentRequired', "Agent Required") : localize('chat.modelPicker.agentPreferred', "Agent Preferred") }]
 					: []),
-				// Every row names its pin state in the same trailing slot, so an unpinned row
-				// is marked as such instead of merely lacking the pinned row's pill.
-				isPinned ? {
+				// In the list the section headers above carry the pin state once per group.
+				// Search collapses the sections into one sorted list, so there each row
+				// names its own state in the same trailing slot instead.
+				...(providerLabel ? [isPinned ? {
 					label: localize('chat.modelPicker.pinned', "Pinned"),
 					className: 'chat-model-picker-pinned-badge',
 					tooltip: localize('chat.modelPicker.pinnedBadgeDescription', "Pinned: kept at the top of the model list"),
@@ -1459,7 +1463,7 @@ export class TabbedModelPicker extends Disposable {
 					label: localize('chat.modelPicker.notPinned', "Not pinned"),
 					className: 'chat-model-picker-not-pinned-badge',
 					tooltip: localize('chat.modelPicker.notPinnedBadgeDescription', "Not pinned: pin this model from its Details to keep it at the top of the list"),
-				},
+				}] : []),
 			],
 			ariaDescription: localDirect
 				? localDirect.ariaDescription
@@ -1472,7 +1476,7 @@ export class TabbedModelPicker extends Disposable {
 			hideIcon: false,
 			section,
 			disabled: comparisonDisabled,
-			className: ['chat-model-picker-model', isPinned ? 'chat-model-picker-pinned' : 'chat-model-picker-not-pinned', ...(!step && action.checked ? ['chat-model-picker-current'] : []), ...(step?.multiple && comparisonChecked ? ['chat-model-picker-comparison-checked'] : []), ...(badgeClassName ? [badgeClassName] : [])].join(' '),
+			className: ['chat-model-picker-model', ...(!step && action.checked ? ['chat-model-picker-current'] : []), ...(step?.multiple && comparisonChecked ? ['chat-model-picker-comparison-checked'] : []), ...(badgeClassName ? [badgeClassName] : [])].join(' '),
 			toolbarLabels: true,
 			// An on-device model's details page is its family's.
 			toolbarActions: !hasDetails

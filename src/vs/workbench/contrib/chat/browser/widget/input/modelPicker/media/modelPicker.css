@@ -607,18 +607,6 @@
 	color: var(--vscode-button-background);
 }
 
-/* The leading bar marks a row's pin state without shifting the label column, and stays
- * visible in search where the Pinned heading is gone: solid accent when pinned, a faint
- * track in the same slot when not. The shadow draws no border, so nothing moves;
- * forced-colors drops shadows, but the pill text still carries the state there. */
-.action-widget .chat-model-picker-tabbed .monaco-list-row.chat-model-picker-pinned {
-	box-shadow: inset 3px 0 0 var(--vscode-button-background);
-}
-
-.action-widget .chat-model-picker-tabbed .monaco-list-row.chat-model-picker-not-pinned {
-	box-shadow: inset 3px 0 0 color-mix(in srgb, var(--vscode-foreground) 15%, transparent);
-}
-
 .action-widget .chat-model-picker-tabbed .monaco-list-row.chat-model-picker-model > .title {
 	flex: 0 1 auto;
 	min-width: 0;
@@ -932,6 +920,15 @@
 	display: flex;
 	align-items: center;
 	gap: var(--vscode-spacing-size60);
+}
+
+/* A labelled heading trails a rule to the edge, so a section boundary reads as one
+ * line with its text at the leading end (the unlabelled separator's line, kept). */
+.action-widget .chat-model-picker-tabbed .monaco-list-row.separator.has-label:not(.has-detail)::after {
+	content: '';
+	flex: 1 1 auto;
+	height: var(--vscode-strokeThickness);
+	background: var(--vscode-menu-separatorBackground, var(--vscode-editorWidget-border));
 }
 
 .action-widget .chat-model-picker-tabbed .monaco-list-row.separator .action-item-additional-badges {
