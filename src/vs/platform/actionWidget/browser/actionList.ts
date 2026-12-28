@@ -320,6 +320,7 @@ interface ISeparatorTemplateData {
 	readonly detail: HTMLElement;
 	readonly badges: HTMLElement;
 	readonly elementDisposables: DisposableStore;
+	previousClassNames?: string[];
 }
 
 class SeparatorRenderer<T> implements IListRenderer<IActionListItem<T>, ISeparatorTemplateData> {
@@ -340,6 +341,16 @@ class SeparatorRenderer<T> implements IListRenderer<IActionListItem<T>, ISeparat
 	}
 
 	renderElement(element: IActionListItem<T>, _index: number, templateData: ISeparatorTemplateData): void {
+		// Apply optional className, cleaning up previous classes on virtualized row reuse
+		// (mirrors the action item renderer, so separators can carry row-specific styling).
+		if (templateData.previousClassNames?.length) {
+			templateData.container.classList.remove(...templateData.previousClassNames);
+		}
+		const classNames = element.className?.split(/\s+/).filter(name => name.length > 0) ?? [];
+		if (classNames.length) {
+			templateData.container.classList.add(...classNames);
+		}
+		templateData.previousClassNames = classNames;
 		templateData.container.classList.toggle('has-label', !!element.label);
 		templateData.text.textContent = element.label ?? '';
 		templateData.container.classList.toggle('has-detail', !!element.detail);

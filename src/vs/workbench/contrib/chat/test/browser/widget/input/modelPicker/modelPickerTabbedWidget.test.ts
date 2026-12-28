@@ -1943,21 +1943,20 @@ suite('TabbedModelPicker', () => {
 		});
 	});
 
-	test('rules off the first directly listed other model when no shortlist heading follows the pinned group', () => {
+	test('puts a spaced rule and a Not pinned heading between the pinned group and directly listed other models', () => {
 		// An older version on the pinned model's line, so the shortlist's latest-of-line
 		// slot is already taken by the pinned row and this model lists directly under it.
 		const { popup } = createPicker({
 			models: [model('first-2'), model('first-1', false)],
 			pinnedModelIds: ['copilot/first-2'],
 		});
-		const rows = Array.from(popup.querySelectorAll<HTMLElement>('.chat-model-picker-model'), row => ({
-			title: row.querySelector('.title')?.textContent,
-			demarcation: row.classList.contains('chat-model-picker-demarcation'),
-		}));
-		assert.deepStrictEqual(rows, [
-			{ title: 'first-2', demarcation: false },
-			{ title: 'first-1', demarcation: true },
-		]);
+		assert.deepStrictEqual({
+			rows: listRows(popup),
+			demarcationHeader: popup.querySelector('.chat-model-picker-demarcation-header')?.textContent,
+		}, {
+			rows: ['--Pinned', 'first-2', '--Not pinned', 'first-1'],
+			demarcationHeader: 'Not pinned',
+		});
 	});
 
 	test('badges a collapsed speed pair and names the actual organization-default variant in Details', () => {

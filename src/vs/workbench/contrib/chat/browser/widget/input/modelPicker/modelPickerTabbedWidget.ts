@@ -1073,12 +1073,13 @@ export class TabbedModelPicker extends Disposable {
 			label: string | undefined,
 			models: readonly ILanguageModelChatMetadataAndIdentifier[],
 			unavailable: readonly IModelPickerUnavailableEntry[] = [],
+			skipSeparator = false,
 		) => {
 			if (!models.length && !unavailable.length) {
 				return;
 			}
 			// An unlabelled run still needs a rule when something precedes it.
-			if (label || items.length) {
+			if ((label || items.length) && !skipSeparator) {
 				items.push({ kind: ActionListItemKind.Separator, label });
 			}
 			for (const model of models) {
@@ -1100,28 +1101,29 @@ export class TabbedModelPicker extends Disposable {
 		};
 
 		appendSection(localize('chat.modelPicker.pinned', "Pinned"), sections.pinned);
-		// Under the pinned group, one demarcation header says the models below it are not
-		// pinned, instead of repeating the state on every row. With nothing pinned there
-		// is no boundary to mark and the shortlist stays unlabelled as before.
+		// Where the pinned group ends, one header row says the models below it are not
+		// pinned: its top rule (straight, via the demarcation class) sits directly under
+		// the pinned group, with space above the rule and below it before the text —
+		// never decoration on a model row. With nothing pinned there is no boundary to
+		// mark. The Routers tab is exempt: its popup is sized to just show the closing
+		// New Router row, which the taller header would push out of view.
 		const notPinnedLabel = sections.pinned.length ? localize('chat.modelPicker.notPinned', "Not pinned") : undefined;
-		// A plain rule (spaced above by CSS) closes the pinned group, sitting directly
-		// before the header that names what follows it.
-		if (notPinnedLabel && (sections.suggested.length || sections.unavailable.length)) {
-			items.push({ kind: ActionListItemKind.Separator });
+		const demarcation = !!notPinnedLabel
+			&& !!(sections.suggested.length || sections.unavailable.length || sections.other.length)
+			&& destination.id !== MODEL_PICKER_ROUTERS_DESTINATION;
+		if (demarcation) {
+			items.push({ kind: ActionListItemKind.Separator, label: notPinnedLabel, heightInLines: 2, className: 'chat-model-picker-demarcation-header' });
 		}
-		// Whether the shortlist is absent (below), the row that starts the unpinned
-		// group carries the demarcation class: spacing plus a straight top rule.
-		const demarcatesOtherModels = !!notPinnedLabel && !sections.suggested.length && !sections.unavailable.length;
 		// When Copilot offers no model to pick by hand, though, the plan is Auto alone, and
 		// the models it lacks are headed as what an upgrade would add.
 		const upsellLabel = isBuiltIn && !this._fallbackModel(context)
 			? this._getUpsellSectionLabel(sections.unavailable, context)
 			: undefined;
 		if (upsellLabel) {
-			appendSection(notPinnedLabel, sections.suggested);
+			appendSection(undefined, sections.suggested, [], demarcation);
 			appendSection(upsellLabel, [], sections.unavailable);
 		} else {
-			appendSection(notPinnedLabel, sections.suggested, sections.unavailable);
+			appendSection(undefined, sections.suggested, sections.unavailable, demarcation);
 		}
 
 		if (sections.other.length) {
@@ -1142,11 +1144,8 @@ export class TabbedModelPicker extends Disposable {
 					className: 'chat-model-picker-section-toggle',
 				});
 			}
-			for (const [index, model] of sections.other.entries()) {
-				// Excluded on the Routers tab, whose popup is sized to just show the
-				// closing New Router row: a taller first row would push it out of view.
-				const demarcation = demarcatesOtherModels && !collapsible && index === 0 && destination.id !== MODEL_PICKER_ROUTERS_DESTINATION;
-				items.push(this._createModelItem(model, context, section, undefined, demarcation));
+			for (const model of sections.other) {
+				items.push(this._createModelItem(model, context, section));
 			}
 		}
 		return items;
@@ -1359,7 +1358,6 @@ export class TabbedModelPicker extends Disposable {
 		context: ITabbedModelPickerContext,
 		section?: string,
 		providerLabel?: string,
-		demarcation?: boolean,
 	): IActionListItem<IActionWidgetDropdownAction> {
 		const comparison = context.comparison;
 		const step = comparison?.state.get();
@@ -1458,7 +1456,7 @@ export class TabbedModelPicker extends Disposable {
 			},
 			kind: ActionListItemKind.Action,
 			label: rowLabel,
-			...(descriptionLine ? { detail: descriptionLine, heightInLines: 2 } : demarcation ? { heightInLines: 2 } : {}),
+			...(descriptionLine ? { detail: descriptionLine, heightInLines: 2 } : {}),
 			description: modelBadge || routingBadge || fusionRecommendedBadge ? undefined : action.description,
 			badge: modelBadge?.text ?? routingBadge ?? fusionRecommendedBadge,
 			additionalBadges: [
@@ -1490,7 +1488,7 @@ export class TabbedModelPicker extends Disposable {
 			hideIcon: false,
 			section,
 			disabled: comparisonDisabled,
-			className: ['chat-model-picker-model', ...(demarcation ? ['chat-model-picker-demarcation'] : []), ...(!step && action.checked ? ['chat-model-picker-current'] : []), ...(step?.multiple && comparisonChecked ? ['chat-model-picker-comparison-checked'] : []), ...(badgeClassName ? [badgeClassName] : [])].join(' '),
+			className: ['chat-model-picker-model', ...(!step && action.checked ? ['chat-model-picker-current'] : []), ...(step?.multiple && comparisonChecked ? ['chat-model-picker-comparison-checked'] : []), ...(badgeClassName ? [badgeClassName] : [])].join(' '),
 			toolbarLabels: true,
 			// An on-device model's details page is its family's.
 			toolbarActions: !hasDetails
