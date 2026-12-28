@@ -1104,9 +1104,13 @@ export class TabbedModelPicker extends Disposable {
 		// pinned, instead of repeating the state on every row. With nothing pinned there
 		// is no boundary to mark and the shortlist stays unlabelled as before.
 		const notPinnedLabel = sections.pinned.length ? localize('chat.modelPicker.notPinned', "Not pinned") : undefined;
+		// A plain rule (spaced above by CSS) closes the pinned group, sitting directly
+		// before the header that names what follows it.
+		if (notPinnedLabel && (sections.suggested.length || sections.unavailable.length)) {
+			items.push({ kind: ActionListItemKind.Separator });
+		}
 		// Whether the shortlist is absent (below), the row that starts the unpinned
-		// group carries the demarcation class, whose top border rules it off from the
-		// pinned group above.
+		// group carries the demarcation class: spacing plus a straight top rule.
 		const demarcatesOtherModels = !!notPinnedLabel && !sections.suggested.length && !sections.unavailable.length;
 		// When Copilot offers no model to pick by hand, though, the plan is Auto alone, and
 		// the models it lacks are headed as what an upgrade would add.
@@ -1135,11 +1139,14 @@ export class TabbedModelPicker extends Disposable {
 					hideIcon: false,
 					section: OTHER_MODELS_SECTION,
 					isSectionToggle: true,
-					className: 'chat-model-picker-section-toggle' + (demarcatesOtherModels ? ' chat-model-picker-demarcation' : ''),
+					className: 'chat-model-picker-section-toggle',
 				});
 			}
 			for (const [index, model] of sections.other.entries()) {
-				items.push(this._createModelItem(model, context, section, undefined, demarcatesOtherModels && !collapsible && index === 0));
+				// Excluded on the Routers tab, whose popup is sized to just show the
+				// closing New Router row: a taller first row would push it out of view.
+				const demarcation = demarcatesOtherModels && !collapsible && index === 0 && destination.id !== MODEL_PICKER_ROUTERS_DESTINATION;
+				items.push(this._createModelItem(model, context, section, undefined, demarcation));
 			}
 		}
 		return items;
@@ -1451,7 +1458,7 @@ export class TabbedModelPicker extends Disposable {
 			},
 			kind: ActionListItemKind.Action,
 			label: rowLabel,
-			...(descriptionLine ? { detail: descriptionLine, heightInLines: 2 } : {}),
+			...(descriptionLine ? { detail: descriptionLine, heightInLines: 2 } : demarcation ? { heightInLines: 2 } : {}),
 			description: modelBadge || routingBadge || fusionRecommendedBadge ? undefined : action.description,
 			badge: modelBadge?.text ?? routingBadge ?? fusionRecommendedBadge,
 			additionalBadges: [

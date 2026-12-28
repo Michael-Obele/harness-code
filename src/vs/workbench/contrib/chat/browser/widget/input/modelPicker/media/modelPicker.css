@@ -575,6 +575,9 @@
 	display: flex;
 	align-items: center;
 	padding-top: var(--vscode-spacing-sizeNone);
+	/* Space above the rule, so a group boundary (e.g. where pinned models end) is
+	 * separated from the group above before the next heading names what follows. */
+	margin-top: var(--vscode-spacing-size160);
 }
 
 .action-widget .chat-model-picker-tabbed .monaco-scrollable-element .monaco-list-rows .monaco-list-row.separator:not(.has-label)::after {
@@ -922,24 +925,12 @@
 	gap: var(--vscode-spacing-size60);
 }
 
-/* A labelled heading is ruled off above and trails a rule to the edge, so a section
- * boundary reads as one line with its text at the leading end, and the line sits
- * directly under the group above it (where that group ends). */
-.action-widget .chat-model-picker-tabbed .monaco-list-row.separator.has-label {
-	border-top: var(--vscode-strokeThickness) solid var(--vscode-menu-separatorBackground, var(--vscode-editorWidget-border));
-}
-
-/* The first row of a group with no heading of its own (the Other Models toggle, or
- * the first other model listed directly) carries the same top rule instead. */
+/* The first row of a group with no heading of its own (the first other model listed
+ * directly after the pinned group) is ruled off at its top edge with a straight hairline
+ * shadow — no border on the row itself, so nothing curves with its corners. The taller
+ * row (heightInLines) supplies the space around it. */
 .action-widget .chat-model-picker-tabbed .monaco-list-row.chat-model-picker-demarcation {
-	border-top: var(--vscode-strokeThickness) solid var(--vscode-menu-separatorBackground, var(--vscode-editorWidget-border));
-}
-
-.action-widget .chat-model-picker-tabbed .monaco-list-row.separator.has-label:not(.has-detail)::after {
-	content: '';
-	flex: 1 1 auto;
-	height: var(--vscode-strokeThickness);
-	background: var(--vscode-menu-separatorBackground, var(--vscode-editorWidget-border));
+	box-shadow: inset 0 var(--vscode-strokeThickness) 0 var(--vscode-menu-separatorBackground, var(--vscode-editorWidget-border));
 }
 
 .action-widget .chat-model-picker-tabbed .monaco-list-row.separator .action-item-additional-badges {
