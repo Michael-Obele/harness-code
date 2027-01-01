@@ -5,7 +5,6 @@
 
 import { BasePromptElementProps, PromptElement, PromptSizing, SystemMessage, UserMessage } from '@vscode/prompt-tsx';
 import { generateTaxonomyPrompt } from '../../../prompt/common/promptCategorizationTaxonomy';
-import { SafetyRules } from '../base/safetyRules';
 import { CurrentEditor } from './currentEditor';
 import { WorkspaceStructure } from './workspace/workspaceStructure';
 
@@ -28,7 +27,6 @@ export class PromptCategorizationPrompt extends PromptElement<PromptCategorizati
 			<>
 				<SystemMessage priority={1000}>
 					{systemPrompt}
-					<SafetyRules />
 				</SystemMessage>
 				<UserMessage priority={900}>
 					<WorkspaceStructure priority={600} flexGrow={0} maxSize={Math.min(300, Math.floor(sizing.tokenBudget * 0.1))} /><br />

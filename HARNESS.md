@@ -16,7 +16,11 @@ Setting `chat.modelPicker.height` (number, pixels, default `360`, min `0`, max `
 
 ## Guard
 
-`node build/harness/check-local-harness.mjs` fails when the Local harness markers disappear from core or `extensions/copilot` (run before every build and in CI).
+`node build/harness/check-local-harness.mjs` fails when the Local harness markers disappear from core or `extensions/copilot`, or when the Microsoft policy / forced Copilot identity prompt files reappear (run before every build and in CI).
+
+## Prompt scrubbing and token cost
+
+Removed `extensions/copilot/src/extension/prompts/node/base/safetyRules.tsx` and `copilotIdentity.tsx`, their registry resolvers and JSX call sites, forced `"GitHub Copilot"` name/model claims, and inline Microsoft content-policy text (including xtab system messages). This removes always-on, user-limiting boilerplate from every prompt, the same on-demand/low-overhead principle OpenCode uses for injected context. Token counts measured with `gpt-4o` (o200k_base) on rendered prompt snapshots: agent default `simple_case` 1440 → 1342 (−98), GPT-5 `simple_case` 4691 → 4621 (−70), `TitlePrompt` 282 → 228 (−54); across all 136 changed `.snap` files 592,287 → 577,013 (−15,274, 2.58%). Existing `@vscode/prompt-tsx` priority pruning, `<cacheBreakpoint>` placement, and frozen customizations index remain intact. Verify with `git grep -i 'safetyRules\|copilotIdentity\|Follow Microsoft content policies\|When asked for your name' -- extensions/copilot` and the Vitest prompt snapshot suites.
 
 ## Multi-skill change
 
@@ -79,5 +83,7 @@ Manual fallback: fetch the upstream tag, merge it into `harness/main`, resolve k
 Harness-owned files (new, never conflict): `.github/workflows/{release,harness-version-bump,upstream-watch,vs-code-harness-linux-deb}.yml`, `build/harness/*`, `scripts/build-linux-deb.sh`, `HARNESS.md`.
 
 Upstream files with harness edits (the whole clash surface): chat multi-skill in `chatRequestParser.ts`, `chatWidget.ts`, `chatInputEditorContrib.ts`, `chatInputCompletions.ts` plus their tests/snapshots; model-picker height in `constants.ts`, `chat.shared.contribution.ts`, `modelPickerTabbedWidget.ts`, `tabbedActionListWidget.ts` plus its test, and separator `className` rendering in `actionList.ts` (for the pinned-group demarcation header); identity in `product.json`; `build/linux/debian/dep-lists.ts` + `build/linux/rpm/dep-lists.ts` (Rust CLI built on Ubuntu 24.04 links newer glibc/OpenSSL/libstdc++ symbols than upstream's sysroot CLI; lists updated to the measured generator output), `build/linux/debian/calculate-deps.ts` (pins Bookworm libdpkg-perl 1.21.23 modules via PERL5LIB; Chromium's dpkg-shlibdeps script crashes on host dpkg 1.22+ SymbolFile API) and one line in `build/gulpfile.vscode.linux.ts` (RPM `Version:` cannot contain `-`); `pnpm-workspace.yaml` (kerberos build off); logo binaries under `resources/` and `src/vs/**/media/*.svg`.
+
+Upstream `extensions/copilot` prompt files also carry the prompt scrub (see above); on upstream merges, keep our deletions of policy/identity prompt text and re-run the prompt snapshot suites.
 
 New harness logic goes in new files behind the smallest possible call-site change. The guard fails when any harness marker disappears, so a textually clean merge that drops a feature fails loudly instead of shipping featureless.

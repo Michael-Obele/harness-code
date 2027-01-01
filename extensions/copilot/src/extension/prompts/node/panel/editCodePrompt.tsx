@@ -27,10 +27,8 @@ import { ChatVariablesCollection } from '../../../prompt/common/chatVariablesCol
 import { Turn } from '../../../prompt/common/conversation';
 import { INotebookWorkingSetEntry, isTextDocumentWorkingSetEntry, ITextDocumentWorkingSetEntry, IWorkingSet, WorkingSetEntryState } from '../../../prompt/common/intents';
 import { CompositeElement } from '../base/common';
-import { CopilotIdentityRules } from '../base/copilotIdentity';
 import { InstructionMessage } from '../base/instructionMessage';
 import { ResponseTranslationRules } from '../base/responseTranslationRules';
-import { LegacySafetyRules } from '../base/safetyRules';
 import { Tag } from '../base/tag';
 import { DocumentSummarizer, NotebookDocumentSummarizer } from '../inline/summarizedDocument/summarizeDocumentHelpers';
 import { ChatToolReferences, ChatVariables, UserQuery } from './chatVariables';
@@ -116,8 +114,6 @@ export class EditCodePrompt extends PromptElement<EditCodePromptProps> {
 			<>
 				<SystemMessage priority={1000}>
 					You are an AI programming assistant.<br />
-					<CopilotIdentityRules />
-					<LegacySafetyRules />
 				</SystemMessage>
 				{instructionsAfterHistory ? undefined : instructions}
 				<EditCodeConversationHistory flexGrow={1} priority={700} workingSet={this.props.promptContext.workingSet} history={this.props.promptContext.history} promptInstructions={this.props.promptContext.promptInstructions} chatVariables={this.props.promptContext.chatVariables} />

@@ -16,7 +16,6 @@ import { SelectionSplitKind, SummarizedDocumentData, SummarizedDocumentWithSelec
 import { EarlyStopping, LeadingMarkdownStreaming } from '../../../prompt/node/intents';
 import { TextPieceClassifiers } from '../../../prompt/node/streamingEdits';
 import { InstructionMessage } from '../base/instructionMessage';
-import { LegacySafetyRules } from '../base/safetyRules';
 import { Tag } from '../base/tag';
 import { ChatToolReferences, ChatVariables, UserQuery } from '../panel/chatVariables';
 import { HistoryWithInstructions } from '../panel/conversationHistory';
@@ -77,9 +76,7 @@ export class InlineChatEditCodePrompt extends PromptElement<InlineChatEditCodePr
 			<>
 				<SystemMessage priority={1000}>
 					You are an AI programming assistant.<br />
-					When asked for your name, you must respond with "GitHub Copilot".<br />
 					You are a world class expert in programming, and especially good at {languageId}.<br />
-					<LegacySafetyRules />
 				</SystemMessage>
 				<HistoryWithInstructions inline={true} historyPriority={700} passPriority history={history}>
 					<InstructionMessage priority={1000}>

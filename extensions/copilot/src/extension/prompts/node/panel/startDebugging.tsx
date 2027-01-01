@@ -20,10 +20,8 @@ import { IInstantiationService } from '../../../../util/vs/platform/instantiatio
 import { ChatResponseProgressPart } from '../../../../vscodeTypes';
 import { getSchemasForTypeAsList } from '../../../onboardDebug/node/parseLaunchConfigFromResponse';
 import { Turn } from '../../../prompt/common/conversation';
-import { CopilotIdentityRules } from '../base/copilotIdentity';
 import { InstructionMessage } from '../base/instructionMessage';
 import { PromptRenderer } from '../base/promptRenderer';
-import { SafetyRules } from '../base/safetyRules';
 import { Tag } from '../base/tag';
 import { HistoryWithInstructions } from './conversationHistory';
 import { FileVariable } from './fileVariable';
@@ -346,8 +344,6 @@ export class StartDebuggingPrompt extends PromptElement<StartDebuggingPromptProp
 							You are a Visual Studio Code assistant who specializes in debugging, searching for existing launch configurations, and creating launch configurations. Your task is to find an existing launch configuration that matches the query or to create a launch configuration for the user's query if no match is found. If there's no query, still provide a response, checking for existing configurations in the launch.json file, if any.<br />
 						</>
 					)}
-					<CopilotIdentityRules />
-					<SafetyRules />
 				</SystemMessage>
 				<HistoryWithInstructions historyPriority={600} passPriority history={this.props.history}>
 					<InstructionMessage priority={1000}>

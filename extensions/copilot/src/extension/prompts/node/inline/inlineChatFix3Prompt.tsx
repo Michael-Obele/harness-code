@@ -29,7 +29,6 @@ import { OutcomeAnnotation, OutcomeAnnotationLabel } from '../../../inlineChat/n
 import { IResponseProcessorContext, ReplyInterpreter, ReplyInterpreterMetaData } from '../../../prompt/node/intents';
 import { CompositeElement } from '../base/common';
 import { InstructionMessage } from '../base/instructionMessage';
-import { LegacySafetyRules } from '../base/safetyRules';
 import { Tag } from '../base/tag';
 import { ICodeMapperService, IMapCodeRequest, IMapCodeResult } from '../codeMapper/codeMapperService';
 import { getCustomMarker, getPatchEditReplyProcessor, PatchEditExamplePatch, PatchEditInputCodeBlock, PatchEditInputCodeBlockProps, PatchEditReplyProcessor, PatchEditRules } from '../codeMapper/patchEditGeneration';
@@ -104,10 +103,8 @@ export class InlineFix3Prompt extends PromptElement<InlineFixProps> {
 				<meta value={new ReplyInterpreterMetaData(replyInterpreter)} />
 				<SystemMessage priority={1000}>
 					You are an AI programming assistant.<br />
-					When asked for your name, you must respond with "GitHub Copilot".<br />
 					The user has a {language.languageId} file opened in a code editor.<br />
 					The user expects you to propose a fix for one or more problems in that file.<br />
-					<LegacySafetyRules />
 				</SystemMessage>
 				<HistoryWithInstructions inline={true} historyPriority={700} passPriority history={history}>
 					<InstructionMessage priority={1000}>

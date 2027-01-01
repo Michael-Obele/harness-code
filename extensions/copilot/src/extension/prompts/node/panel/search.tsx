@@ -7,10 +7,8 @@ import { BasePromptElementProps, PromptElement, PromptPiece, PromptSizing, Syste
 import type * as vscode from 'vscode';
 import { TextDocumentSnapshot } from '../../../../platform/editing/common/textDocumentSnapshot';
 import { IBuildPromptContext } from '../../../prompt/common/intents';
-import { CopilotIdentityRules } from '../base/copilotIdentity';
 import { InstructionMessage } from '../base/instructionMessage';
 import { ResponseTranslationRules } from '../base/responseTranslationRules';
-import { SafetyRules } from '../base/safetyRules';
 import { HistoryWithInstructions } from './conversationHistory';
 import { EditorIntegrationRules } from './editorIntegrationRules';
 import { ProjectLabels } from './projectLabels';
@@ -29,8 +27,6 @@ export class SearchPrompt extends PromptElement<SearchPromptProps> {
 			<>
 				<SystemMessage priority={1000}>
 					You are a VS Code search expert who helps to write search queries for text in a workspace. Users want to search across a whole workspace. Your response will contain parameters to use in the search that targets what the user wants.<br />
-					<CopilotIdentityRules />
-					<SafetyRules />
 				</SystemMessage>
 				<HistoryWithInstructions historyPriority={600} passPriority history={history} >
 					<InstructionMessage priority={1000}>

@@ -7,15 +7,13 @@ import { PromptElement, PromptSizing } from '@vscode/prompt-tsx';
 import { isGpt54 } from '../../../../../platform/endpoint/common/chatModelCapabilities';
 import { IChatEndpoint } from '../../../../../platform/networking/common/networking';
 import { ToolName } from '../../../../tools/common/toolNames';
-import { GPT5CopilotIdentityRule } from '../../base/copilotIdentity';
 import { InstructionMessage } from '../../base/instructionMessage';
 import { ResponseTranslationRules } from '../../base/responseTranslationRules';
-import { Gpt5SafetyRule } from '../../base/safetyRules';
 import { Tag } from '../../base/tag';
 import { ResponseRenderingRules } from '../../panel/editorIntegrationRules';
 import { ApplyPatchInstructions, DefaultAgentPromptProps, detectToolCapabilities, getEditingReminder, McpToolInstructions, ReminderInstructionsProps } from '../defaultAgentInstructions';
 import { FileLinkificationInstructions } from '../fileLinkificationInstructions';
-import { CopilotIdentityRulesConstructor, IAgentPrompt, PromptRegistry, ReminderInstructionsConstructor, SafetyRulesConstructor, SystemPrompt } from '../promptRegistry';
+import { IAgentPrompt, PromptRegistry, ReminderInstructionsConstructor, SystemPrompt } from '../promptRegistry';
 import { CUSTOM_TOOL_SEARCH_NAME, ToolSearchToolPromptOptimized } from '../toolSearchInstructions';
 
 export class Gpt54Prompt extends PromptElement<DefaultAgentPromptProps> {
@@ -231,13 +229,6 @@ class Gpt54PromptResolver implements IAgentPrompt {
 		return Gpt54ReminderInstructions;
 	}
 
-	resolveCopilotIdentityRules(endpoint: IChatEndpoint): CopilotIdentityRulesConstructor | undefined {
-		return GPT5CopilotIdentityRule;
-	}
-
-	resolveSafetyRules(endpoint: IChatEndpoint): SafetyRulesConstructor | undefined {
-		return Gpt5SafetyRule;
-	}
 }
 
 export class Gpt54ReminderInstructions extends PromptElement<ReminderInstructionsProps> {

@@ -105,6 +105,12 @@ const markers = [
 		check: () => isDir(root, 'extensions/copilot/src'),
 	},
 	{
+		name: 'Microsoft policy and forced Copilot identity prompt files are absent',
+		check: () =>
+			readText(root, 'extensions/copilot/src/extension/prompts/node/base/safetyRules.tsx') === null &&
+			readText(root, 'extensions/copilot/src/extension/prompts/node/base/copilotIdentity.tsx') === null,
+	},
+	{
 		name: 'chatRequestParser.ts contains canParsePromptSlash (multi-skill anywhere)',
 		check: () => {
 			const text = readText(root, 'src/vs/workbench/contrib/chat/common/requestParser/chatRequestParser.ts');

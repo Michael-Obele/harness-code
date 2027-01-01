@@ -7,14 +7,12 @@ import { PromptElement, PromptSizing } from '@vscode/prompt-tsx';
 import { isGpt51Family, isGpt52CodexFamily, isGptCodexFamily } from '../../../../../platform/endpoint/common/chatModelCapabilities';
 import { IChatEndpoint } from '../../../../../platform/networking/common/networking';
 import { ToolName } from '../../../../tools/common/toolNames';
-import { GPT5CopilotIdentityRule } from '../../base/copilotIdentity';
 import { InstructionMessage } from '../../base/instructionMessage';
-import { Gpt5SafetyRule } from '../../base/safetyRules';
 import { Tag } from '../../base/tag';
 import { ResponseRenderingRules } from '../../panel/editorIntegrationRules';
 import { DefaultAgentPromptProps, detectToolCapabilities } from '../defaultAgentInstructions';
 import { FileLinkificationInstructions } from '../fileLinkificationInstructions';
-import { CopilotIdentityRulesConstructor, IAgentPrompt, PromptRegistry, SafetyRulesConstructor, SystemPrompt } from '../promptRegistry';
+import { IAgentPrompt, PromptRegistry, SystemPrompt } from '../promptRegistry';
 
 /**
  * This is inspired by the Codex CLI prompt, with some custom tweaks for VS Code.
@@ -133,12 +131,5 @@ class Gpt51CodexResolver implements IAgentPrompt {
 		return Gpt51CodexPrompt;
 	}
 
-	resolveCopilotIdentityRules(endpoint: IChatEndpoint): CopilotIdentityRulesConstructor | undefined {
-		return GPT5CopilotIdentityRule;
-	}
-
-	resolveSafetyRules(endpoint: IChatEndpoint): SafetyRulesConstructor | undefined {
-		return Gpt5SafetyRule;
-	}
 }
 PromptRegistry.registerPrompt(Gpt51CodexResolver);

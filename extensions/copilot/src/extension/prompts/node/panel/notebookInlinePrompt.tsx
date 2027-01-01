@@ -11,10 +11,8 @@ import { isLocation, isUri } from '../../../../util/common/types';
 import { ToolName } from '../../../tools/common/toolNames';
 import { AgentPromptProps } from '../agent/agentPrompt';
 import { getEditingReminder } from '../agent/defaultAgentInstructions';
-import { CopilotIdentityRules } from '../base/copilotIdentity';
 import { InstructionMessage } from '../base/instructionMessage';
 import { ResponseTranslationRules } from '../base/responseTranslationRules';
-import { SafetyRules } from '../base/safetyRules';
 import { Tag } from '../base/tag';
 import { ChatToolReferences, ChatVariables, UserQuery } from './chatVariables';
 import { ConversationHistoryWithTools } from './conversationHistory';
@@ -67,8 +65,6 @@ export class NotebookInlinePrompt extends PromptElement<AgentPromptProps> {
 		return (
 			<>
 				<SystemMessage priority={1000}>
-					<CopilotIdentityRules />
-					<SafetyRules />
 				</SystemMessage>
 				{instructionsAfterHistory ? undefined : instructions}
 				<ConversationHistoryWithTools flexGrow={1} priority={700} promptContext={this.props.promptContext} />

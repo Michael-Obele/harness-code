@@ -12,10 +12,8 @@ import { ToolName } from '../../../tools/common/toolNames';
 import { IToolsService } from '../../../tools/common/toolsService';
 import { AgentPromptProps } from '../agent/agentPrompt';
 import { getEditingReminder } from '../agent/defaultAgentInstructions';
-import { CopilotIdentityRules } from '../base/copilotIdentity';
 import { InstructionMessage } from '../base/instructionMessage';
 import { ResponseTranslationRules } from '../base/responseTranslationRules';
-import { SafetyRules } from '../base/safetyRules';
 import { Tag } from '../base/tag';
 import { ChatToolReferences, ChatVariables, UserQuery } from './chatVariables';
 import { EXISTING_CODE_MARKER } from './codeBlockFormattingRules';
@@ -112,8 +110,6 @@ export class EditCodePrompt2 extends PromptElement<AgentPromptProps> {
 		return (
 			<>
 				<SystemMessage priority={1000}>
-					<CopilotIdentityRules />
-					<SafetyRules />
 				</SystemMessage>
 				{instructionsAfterHistory ? undefined : instructions}
 				<ConversationHistoryWithTools flexGrow={1} priority={700} promptContext={this.props.promptContext} />

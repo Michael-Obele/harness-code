@@ -3,11 +3,9 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { BasePromptElementProps, PromptElement } from '@vscode/prompt-tsx';
+import { PromptElement } from '@vscode/prompt-tsx';
 import type { IChatEndpoint } from '../../../../platform/networking/common/networking';
 import { IInstantiationService } from '../../../../util/vs/platform/instantiation/common/instantiation';
-import { CopilotIdentityRules } from '../base/copilotIdentity';
-import { SafetyRules } from '../base/safetyRules';
 import { DefaultAgentPrompt, DefaultAgentPromptProps, DefaultReminderInstructions, DefaultToolReferencesHint, ReminderInstructionsProps, ToolReferencesHintProps } from './defaultAgentInstructions';
 
 export type SystemPrompt = new (props: DefaultAgentPromptProps, ...args: any[]) => PromptElement<DefaultAgentPromptProps>;
@@ -16,16 +14,10 @@ export type ReminderInstructionsConstructor = new (props: ReminderInstructionsPr
 
 export type ToolReferencesHintConstructor = new (props: ToolReferencesHintProps, ...args: any[]) => PromptElement<ToolReferencesHintProps>;
 
-export type CopilotIdentityRulesConstructor = new (props: BasePromptElementProps, ...args: any[]) => PromptElement<BasePromptElementProps>;
-
-export type SafetyRulesConstructor = new (props: BasePromptElementProps, ...args: any[]) => PromptElement<BasePromptElementProps>;
-
 export interface IAgentPrompt {
 	resolveSystemPrompt(endpoint: IChatEndpoint): SystemPrompt | undefined;
 	resolveReminderInstructions?(endpoint: IChatEndpoint): ReminderInstructionsConstructor | undefined;
 	resolveToolReferencesHint?(endpoint: IChatEndpoint): ToolReferencesHintConstructor | undefined;
-	resolveCopilotIdentityRules?(endpoint: IChatEndpoint): CopilotIdentityRulesConstructor | undefined;
-	resolveSafetyRules?(endpoint: IChatEndpoint): SafetyRulesConstructor | undefined;
 	resolveUserQueryTagName?(endpoint: IChatEndpoint): string | undefined;
 }
 
@@ -43,8 +35,6 @@ export interface AgentPromptCustomizations {
 	readonly SystemPrompt: SystemPrompt;
 	readonly ReminderInstructionsClass: ReminderInstructionsConstructor;
 	readonly ToolReferencesHintClass: ToolReferencesHintConstructor;
-	readonly CopilotIdentityRulesClass: CopilotIdentityRulesConstructor;
-	readonly SafetyRulesClass: SafetyRulesConstructor;
 	readonly userQueryTagName?: string;
 }
 
@@ -114,8 +104,6 @@ export class AgentPromptRegistry {
 			SystemPrompt: agentPrompt?.resolveSystemPrompt(endpoint) ?? DefaultAgentPrompt,
 			ReminderInstructionsClass: agentPrompt?.resolveReminderInstructions?.(endpoint) ?? DefaultReminderInstructions,
 			ToolReferencesHintClass: agentPrompt?.resolveToolReferencesHint?.(endpoint) ?? DefaultToolReferencesHint,
-			CopilotIdentityRulesClass: agentPrompt?.resolveCopilotIdentityRules?.(endpoint) ?? CopilotIdentityRules,
-			SafetyRulesClass: agentPrompt?.resolveSafetyRules?.(endpoint) ?? SafetyRules,
 			userQueryTagName: agentPrompt?.resolveUserQueryTagName?.(endpoint) ?? 'userRequest',
 		};
 	}

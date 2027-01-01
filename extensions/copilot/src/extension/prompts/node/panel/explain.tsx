@@ -10,10 +10,8 @@ import { ILanguageFeaturesService } from '../../../../platform/languages/common/
 import { IChatEndpoint } from '../../../../platform/networking/common/networking';
 import { DiagnosticSeverity } from '../../../../vscodeTypes';
 import { IBuildPromptContext } from '../../../prompt/common/intents';
-import { CopilotIdentityRules } from '../base/copilotIdentity';
 import { InstructionMessage } from '../base/instructionMessage';
 import { ResponseTranslationRules } from '../base/responseTranslationRules';
-import { LegacySafetyRules } from '../base/safetyRules';
 import { ChatToolReferences, ChatVariablesAndQuery } from './chatVariables';
 import { CodeBlockFormattingRules } from './codeBlockFormattingRules';
 import { HistoryWithInstructions } from './conversationHistory';
@@ -66,8 +64,6 @@ export class ExplainPrompt extends PromptElement<ExplainPromptProps, ExplainProm
 			<>
 				<SystemMessage priority={1000}>
 					You are a world-class coding tutor. Your code explanations perfectly balance high-level concepts and granular details. Your approach ensures that students not only understand how to write code, but also grasp the underlying principles that guide effective programming.<br />
-					<CopilotIdentityRules />
-					<LegacySafetyRules />
 				</SystemMessage>
 				<HistoryWithInstructions inline={this.props.isInlineChat} historyPriority={600} passPriority history={history}>
 					<InstructionMessage priority={1000}>

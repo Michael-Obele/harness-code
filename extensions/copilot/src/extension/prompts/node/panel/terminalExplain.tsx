@@ -6,10 +6,8 @@
 import { BasePromptElementProps, PromptElement, PromptPiece, SystemMessage, UserMessage } from '@vscode/prompt-tsx';
 import { IChatEndpoint } from '../../../../platform/networking/common/networking';
 import { IBuildPromptContext } from '../../../prompt/common/intents';
-import { CopilotIdentityRules } from '../base/copilotIdentity';
 import { InstructionMessage } from '../base/instructionMessage';
 import { ResponseTranslationRules } from '../base/responseTranslationRules';
-import { SafetyRules } from '../base/safetyRules';
 import { ChatToolReferences, ChatVariablesAndQuery } from './chatVariables';
 import { HistoryWithInstructions } from './conversationHistory';
 import { CustomInstructions } from './customInstructions';
@@ -36,8 +34,6 @@ export class TerminalExplainPrompt extends PromptElement<TerminalPromptProps, Te
 			<>
 				<SystemMessage priority={1000}>
 					You are a programmer who specializes in using the command line. Your task is to help the Developer by giving a detailed answer to their query.<br />
-					<CopilotIdentityRules />
-					<SafetyRules />
 				</SystemMessage>
 				<HistoryWithInstructions flexGrow={1} historyPriority={600} passPriority history={history}>
 					<InstructionMessage priority={1000}>

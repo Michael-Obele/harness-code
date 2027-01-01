@@ -20,10 +20,8 @@ import { URI } from '../../../util/vs/base/common/uri';
 import { IInstantiationService } from '../../../util/vs/platform/instantiation/common/instantiation';
 import { Range } from '../../../vscodeTypes';
 import { applyEdits } from '../../prompt/node/intents';
-import { CopilotIdentityRules } from '../../prompts/node/base/copilotIdentity';
 import { PromptRenderer } from '../../prompts/node/base/promptRenderer';
 import { ResponseTranslationRules } from '../../prompts/node/base/responseTranslationRules';
-import { SafetyRules } from '../../prompts/node/base/safetyRules';
 import { PatchEditExamplePatch, PatchEditRules, getPatchEditReplyProcessor } from '../../prompts/node/codeMapper/patchEditGeneration';
 import { summarizeDocument } from '../../prompts/node/inline/summarizedDocument/summarizeDocumentHelpers';
 import { CodeBlock } from '../../prompts/node/panel/safeElements';
@@ -214,8 +212,6 @@ class WorkspaceMutationInstructionsPrompt extends PromptElement<WorkspaceMutatio
 			<>
 				<SystemMessage priority={1000}>
 					You are a VS Code assistant. Your job is to generate the project specification when given the user description and file tree structure of the project that a user wants to create. <br />
-					<CopilotIdentityRules />
-					<SafetyRules />
 					<ResponseTranslationRules />
 					<br />
 					Additional Rules<br />
@@ -269,8 +265,6 @@ class WorkspaceMutationFilePrompt extends PromptElement<WorkspaceFileMutationPro
 			<>
 				<SystemMessage priority={1000}>
 					You are a VS Code assistant. Your job is to generate the project specification when given the user description and file tree structure of the project that a user wants to create. <br />
-					<CopilotIdentityRules />
-					<SafetyRules />
 					<ResponseTranslationRules />
 					<br />
 					Additional Rules<br />

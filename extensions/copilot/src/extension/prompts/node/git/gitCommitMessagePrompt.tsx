@@ -7,7 +7,6 @@ import { Diff } from '../../../../platform/git/common/gitDiffService';
 import { basename } from '../../../../util/vs/base/common/path';
 import { RecentCommitMessages } from '../../../prompt/common/repository';
 import { ResponseTranslationRules } from '../base/responseTranslationRules';
-import { SafetyRules } from '../base/safetyRules';
 import { Tag } from '../base/tag';
 import { CustomInstructions } from '../panel/customInstructions';
 import { FilePathMode, FileVariable } from '../panel/fileVariable';
@@ -26,7 +25,6 @@ export class GitCommitMessagePrompt extends PromptElement<GitCommitMessagePrompt
 			<>
 				<SystemMessage priority={1000}>
 					<GitCommitMessageSystemRules />
-					<SafetyRules />
 					<ResponseTranslationRules />
 				</SystemMessage>
 				<UserMessage>

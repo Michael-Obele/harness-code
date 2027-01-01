@@ -39,8 +39,6 @@ The `IAgentPrompt` interface provides these customization methods:
 | `resolveSystemPrompt(endpoint)` | `SystemPrompt` | Main system prompt class |
 | `resolveReminderInstructions?(endpoint)` | `ReminderInstructionsConstructor` | Reminder instructions appended to user messages |
 | `resolveToolReferencesHint?(endpoint)` | `ToolReferencesHintConstructor` | Tool usage hints |
-| `resolveCopilotIdentityRules?(endpoint)` | `CopilotIdentityRulesConstructor` | Identity/role rules |
-| `resolveSafetyRules?(endpoint)` | `SafetyRulesConstructor` | Safety rules |
 | `resolveUserQueryTagName?(endpoint)` | `string` | Tag name wrapping user queries |
 
 All methods are optional except `resolveSystemPrompt`. Unimplemented methods fall back to defaults (`DefaultReminderInstructions`, `DefaultToolReferencesHint`, etc.).
@@ -80,13 +78,6 @@ class MyProviderPromptResolver implements IAgentPrompt {
 		return MyDefaultReminderInstructions;
 	}
 
-	resolveCopilotIdentityRules(endpoint: IChatEndpoint): CopilotIdentityRulesConstructor | undefined {
-		return MyCopilotIdentityRules;
-	}
-
-	resolveSafetyRules(endpoint: IChatEndpoint): SafetyRulesConstructor | undefined {
-		return MySafetyRules;
-	}
 }
 ```
 

@@ -6,9 +6,7 @@ import { BasePromptElementProps, PromptElement, PromptPiece, PromptSizing, Syste
 import { ILogService } from '../../../../platform/log/common/logService';
 import { ChatVariablesCollection } from '../../../prompt/common/chatVariablesCollection';
 import { Turn } from '../../../prompt/common/conversation';
-import { CopilotIdentityRules } from '../base/copilotIdentity';
 import { ResponseTranslationRules } from '../base/responseTranslationRules';
-import { SafetyRules } from '../base/safetyRules';
 import { ChatVariablesAndQuery } from '../panel/chatVariables';
 import { CustomInstructions } from '../panel/customInstructions';
 import { EditorIntegrationRules } from '../panel/editorIntegrationRules';
@@ -32,8 +30,6 @@ export class ProvideFeedbackPrompt extends PromptElement<ProvideFeedbackPromptPr
 			<>
 				<SystemMessage priority={1001}>
 					You are a world-class software engineer and the author and maintainer of the discussed code. Your feedback prefectly combines detailed feedback and explanation of context.<br />
-					<CopilotIdentityRules />
-					<SafetyRules />
 					<EditorIntegrationRules />
 					<ResponseTranslationRules />
 					<br />

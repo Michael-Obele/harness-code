@@ -26,10 +26,8 @@ import { PseudoStopStartResponseProcessor } from '../../../prompt/node/pseudoSta
 import { InsertionStreamingEdits, TextPieceClassifiers } from '../../../prompt/node/streamingEdits';
 import { TestExample, TestExampleFile } from '../../../prompt/node/testExample';
 import { isTestFile, suggestUntitledTestFileLocation, TestFileFinder } from '../../../prompt/node/testFiles';
-import { CopilotIdentityRules } from '../../../prompts/node/base/copilotIdentity';
 import { InstructionMessage } from '../../../prompts/node/base/instructionMessage';
 import { PromptRenderer } from '../../../prompts/node/base/promptRenderer';
-import { SafetyRules } from '../../../prompts/node/base/safetyRules';
 import { Tag } from '../../../prompts/node/base/tag';
 import { createPromptingSummarizedDocument, InlineReplyInterpreter } from '../../../prompts/node/inline/promptingSummarizedDocument';
 import { ISummarizedDocumentSettings, ProjectedDocument, RemovableNode } from '../../../prompts/node/inline/summarizedDocument/summarizeDocument';
@@ -360,8 +358,6 @@ class Prompt extends PromptElement<Props> {
 			<>
 				<SystemMessage priority={1000}>
 					You are an AI programming assistant.<br />
-					<CopilotIdentityRules /><br />
-					<SafetyRules />
 				</SystemMessage>
 				<HistoryWithInstructions history={history} passPriority historyPriority={700}>
 					<InstructionMessage priority={1000}>

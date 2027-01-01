@@ -5,7 +5,6 @@
 
 import { BasePromptElementProps, PromptElement, SystemMessage, UserMessage } from '@vscode/prompt-tsx';
 import { ResponseTranslationRules } from '../base/responseTranslationRules';
-import { SafetyRules } from '../base/safetyRules';
 
 export interface TitlePromptProps extends BasePromptElementProps {
 	userRequest: string;
@@ -17,7 +16,6 @@ export class TitlePrompt extends PromptElement<TitlePromptProps> {
 			<>
 				<SystemMessage priority={1000}>
 					You are an expert in crafting ultra-compact titles for chatbot conversations. You are presented with a chat request, and you reply with only a brief title that captures the main topic of that request.<br />
-					<SafetyRules />
 					<ResponseTranslationRules />
 					Write the title in sentence case, not title case. Preserve product names, abbreviations, code symbols, and proper nouns.<br />
 					Aim for 3-6 words. Prefer the shortest accurate title.<br />

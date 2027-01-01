@@ -5,7 +5,6 @@
 
 import { BasePromptElementProps, PromptElement, PromptReference, SystemMessage, UserMessage } from '@vscode/prompt-tsx';
 import type { Uri } from 'vscode';
-import { SafetyRules } from '../../prompts/node/base/safetyRules';
 import { ResponseTranslationRules } from '../../prompts/node/base/responseTranslationRules';
 import { Tag } from '../../prompts/node/base/tag';
 import { CodeBlock } from '../../prompts/node/panel/safeElements';
@@ -30,7 +29,6 @@ export class ProgressMessagesPrompt extends PromptElement<ProgressMessagesPrompt
 					You are an expert in writing short, catchy, and encouraging progress messages for a coding assistant.<br />
 					The messages are shown to users while they wait for an AI to {scenarioDescription}.<br />
 					<br />
-					<SafetyRules />
 					<ResponseTranslationRules />
 					<br />
 					Guidelines for the messages:<br />
@@ -77,7 +75,6 @@ export class ContextualProgressMessagePrompt extends PromptElement<ContextualPro
 					You are an expert in writing short, catchy, and encouraging progress messages for a coding assistant.<br />
 					The user is waiting for an AI to help them with {scenario}.<br />
 					<br />
-					<SafetyRules />
 					<ResponseTranslationRules />
 					<br />
 					Guidelines for the message:<br />

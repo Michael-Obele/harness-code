@@ -12,8 +12,6 @@ import { IPromptPathRepresentationService } from '../../../platform/prompts/comm
 import { ChatRequest, ChatRequestEditorData, Range } from '../../../vscodeTypes';
 import { ChatVariablesCollection } from '../../prompt/common/chatVariablesCollection';
 import { IToolCall } from '../../prompt/common/intents';
-import { CopilotIdentityRules } from '../../prompts/node/base/copilotIdentity';
-import { SafetyRules } from '../../prompts/node/base/safetyRules';
 import { Tag } from '../../prompts/node/base/tag';
 import { ChatVariables, UserQuery } from '../../prompts/node/panel/chatVariables';
 import { CodeBlock } from '../../prompts/node/panel/safeElements';
@@ -71,8 +69,6 @@ export class InlineChat2Prompt extends PromptElement<InlineChat2PromptProps> {
 		return (
 			<>
 				<SystemMessage priority={1000}>
-					<CopilotIdentityRules />
-					<SafetyRules />
 					<Tag name='instructions'>
 						You are an AI coding assistant that is used for quick, inline code changes. Changes are scoped to a single file or to some selected code in that file. You can ONLY edit that file and must use a tool to make these edits.<br />
 						The user is interested in code changes grounded in the user's prompt. So, focus on coding, no wordy explanations, and do not ask back for clarifications.<br />

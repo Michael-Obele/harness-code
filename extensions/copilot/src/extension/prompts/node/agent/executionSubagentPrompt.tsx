@@ -7,7 +7,6 @@ import { PromptElement, PromptSizing, SystemMessage, UserMessage } from '@vscode
 import { GenericBasePromptElementProps } from '../../../context/node/resolvers/genericPanelIntentInvocation';
 import { ToolName } from '../../../tools/common/toolNames';
 import { CopilotToolMode } from '../../../tools/common/toolsRegistry';
-import { SafetyRules } from '../base/safetyRules';
 import { TerminalStatePromptElement } from '../base/terminalState';
 import { ChatToolCalls } from '../panel/toolCalling';
 
@@ -43,7 +42,6 @@ export class ExecutionSubagentPrompt extends PromptElement<ExecutionSubagentProm
 					You will be given a description of a task, and potentially some commands to run, but you can adapt the commands as necessary to complete the task.<br />
 					For example, if you are asked to `make` a project but there is no Makefile, you might instead run "cmake . && make" to successfully build the code. <br />
 					<br />
-					<SafetyRules />
 					<br />
 					When calling {ToolName.CoreRunInTerminal}, you MUST follow these rules:<br />
 					- Always use mode="sync".<br />

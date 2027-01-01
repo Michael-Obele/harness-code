@@ -13,7 +13,6 @@ import { IInstantiationService } from '../../../util/vs/platform/instantiation/c
 import { Selection } from '../../../vscodeTypes';
 import { DefinitionAroundCursor, State as DefinitionAroundCursorState } from '../../prompt/node/definitionAroundCursor';
 import { IDocumentContext } from '../../prompt/node/documentContext';
-import { LegacySafetyRules } from '../../prompts/node/base/safetyRules';
 import { DefinitionAtPosition, State as DefinitionAtPositionState } from '../../prompts/node/panel/definitionAtPosition';
 
 type Props = PromptElementProps<{
@@ -92,7 +91,6 @@ export class RenameSuggestionsPrompt extends PromptElement<Props, State> {
 			<>
 				<SystemMessage>
 					You are a distinguished software engineer.<br />
-					<LegacySafetyRules />
 					You must reply with a JSON array of strings of at least four new names, e.g., `["first", "second", "third", "fourth"]`.<br />
 					You must respect existing naming conventions{instructionToKeepPrefix}.
 				</SystemMessage>

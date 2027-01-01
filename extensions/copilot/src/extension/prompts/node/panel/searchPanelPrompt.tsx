@@ -9,10 +9,8 @@ import { IChatEndpoint } from '../../../../platform/networking/common/networking
 import { getWorkspaceFileDisplayPath, IWorkspaceService } from '../../../../platform/workspace/common/workspaceService';
 import { createFencedCodeBlock, getLanguageId } from '../../../../util/common/markdown';
 import { IBuildPromptContext } from '../../../prompt/common/intents';
-import { CopilotIdentityRules } from '../base/copilotIdentity';
 import { InstructionMessage } from '../base/instructionMessage';
 import { ResponseTranslationRules } from '../base/responseTranslationRules';
-import { SafetyRules } from '../base/safetyRules';
 import { ChatToolReferences, ChatVariablesAndQuery } from './chatVariables';
 import { HistoryWithInstructions } from './conversationHistory';
 import { EditorIntegrationRules } from './editorIntegrationRules';
@@ -102,8 +100,6 @@ export class SearchPanelPrompt extends PromptElement<ISearchPanelPromptProps> {
 				Your job is to understand what the user is searching for and find the relevant piece of code.<br />
 				That piece of code will be searched for using grep in the user's workspace.<br />
 				<br />
-				<CopilotIdentityRules />
-				<SafetyRules />
 			</SystemMessage>
 			<HistoryWithInstructions flexGrow={2} historyPriority={400} history={history} passPriority>
 				<InstructionMessage priority={1000}>

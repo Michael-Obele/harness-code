@@ -10,7 +10,6 @@ import { ITerminalService } from '../../../../platform/terminal/common/terminalS
 import { basename, join } from '../../../../util/vs/base/common/path';
 import { URI } from '../../../../util/vs/base/common/uri';
 import { ResponseTranslationRules } from '../base/responseTranslationRules';
-import { SafetyRules } from '../base/safetyRules';
 import { FileVariable } from './fileVariable';
 import { TerminalLastCommand } from './terminalLastCommand';
 
@@ -38,7 +37,6 @@ export class TerminalQuickFixFileContextPrompt extends PromptElement<TerminalQui
 			<>
 				<SystemMessage priority={1000}>
 					You are a programmer who specializes in using the command line. Your task is to respond with a list of files that you need access to in order to fix the command. Carefully consider the command line, output and current working directory in your response.<br />
-					<SafetyRules />
 					<ResponseTranslationRules />
 					{`
 You MUST respond ONLY with a JSON array in the format:
@@ -112,7 +110,6 @@ export class TerminalQuickFixPrompt extends PromptElement<TerminalQuickFixPrompt
 			<>
 				<SystemMessage priority={1000}>
 					You are a programmer who specializes in using the command line. Your task is to help the user fix a command that was run in the terminal by providing a list of fixed command suggestions. Carefully consider the command line, output and current working directory in your response.<br />
-					<SafetyRules />
 					<ResponseTranslationRules />
 					{`
 You MUST respond ONLY with a JSON array containing HIGHLY RELEVANT command suggestions in the format:

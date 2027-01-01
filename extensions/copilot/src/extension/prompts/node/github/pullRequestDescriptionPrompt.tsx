@@ -3,7 +3,6 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 import { BasePromptElementProps, PromptElement, SystemMessage, UserMessage, } from '@vscode/prompt-tsx';
-import { SafetyRules } from '../base/safetyRules';
 import { Tag } from '../base/tag';
 import { CustomInstructions } from '../panel/customInstructions';
 
@@ -133,7 +132,6 @@ export class GitHubPullRequestPrompt extends PromptElement<GitHubPullRequestProm
 			<>
 				<SystemMessage>
 					<GitHubPullRequestSystemRules issues={this.props.issues} />
-					<SafetyRules />
 				</SystemMessage>
 				<UserMessage>
 					<GitHubPullRequestUserMessage commitMessages={this.props.commitMessages} patches={this.props.patches} template={this.props.template} compareBranch={this.props.compareBranch} />

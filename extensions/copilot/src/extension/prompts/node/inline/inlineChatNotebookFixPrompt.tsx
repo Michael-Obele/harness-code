@@ -28,7 +28,6 @@ import { ReplyInterpreterMetaData } from '../../../prompt/node/intents';
 import { CompositeElement } from '../base/common';
 import { InstructionMessage } from '../base/instructionMessage';
 import { IPromptEndpoint } from '../base/promptRenderer';
-import { LegacySafetyRules } from '../base/safetyRules';
 import { Tag } from '../base/tag';
 import { PatchEditExamplePatch, PatchEditInputCodeBlock, PatchEditRules } from '../codeMapper/patchEditGeneration';
 import { JupyterNotebookRules } from '../notebook/commonPrompts';
@@ -122,7 +121,6 @@ export class InlineFixNotebookPrompt extends PromptElement<InlineFixProps, Inlin
 				<meta value={new ReplyInterpreterMetaData(replyInterpreter)} />
 				<SystemMessage priority={priorities.core}>
 					You are an AI programming assistant.<br />
-					When asked for your name, you must respond with "GitHub Copilot".<br />
 					You are a world class expert in programming, and especially good at {documentContext.language.languageId}.<br />
 					Source code is always contained in ``` blocks.<br />
 				</SystemMessage>
@@ -135,7 +133,6 @@ export class InlineFixNotebookPrompt extends PromptElement<InlineFixProps, Inlin
 						When fixing "ModuleNotFoundError" or "Import could not be resolved" errors, always use magic command "%pip install" to add the missing packages. The imports MUST be inserted at the top of the code block and it should not replace existing code.<br />
 						You should not import the same module twice.<br />
 						<PatchEditRules />
-						<LegacySafetyRules />
 						<Tag name='example' priority={100}>
 							<Tag name='user'>
 								I have the following code open in the editor.<br />

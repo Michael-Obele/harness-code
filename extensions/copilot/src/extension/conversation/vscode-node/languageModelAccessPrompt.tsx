@@ -11,7 +11,6 @@ import { CustomDataPartMimeTypes } from '../../../platform/endpoint/common/endpo
 import { decodeStatefulMarker, StatefulMarkerContainer } from '../../../platform/endpoint/common/statefulMarkerContainer';
 import { ThinkingDataContainer } from '../../../platform/endpoint/common/thinkingDataContainer';
 import { thinkingOriginFromMetadata } from '../../../platform/thinking/common/thinking';
-import { SafetyRules } from '../../prompts/node/base/safetyRules';
 import { EditorIntegrationRules } from '../../prompts/node/panel/editorIntegrationRules';
 import { imageDataPartToTSX, ToolResult } from '../../prompts/node/panel/toolCalling';
 import { isImageDataPart } from '../common/languageModelChatMessageHelpers';
@@ -101,7 +100,6 @@ export class LanguageModelAccessPrompt extends PromptElement<Props> {
 						? systemMessages
 						// Our and custom system message
 						: <>
-							<SafetyRules />
 							<EditorIntegrationRules />
 							<br />
 							{systemMessages.join('\n')}

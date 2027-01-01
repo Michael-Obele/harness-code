@@ -6,9 +6,7 @@
 import { BasePromptElementProps, PromptElement, PromptPiece, PromptSizing, SystemMessage, UserMessage } from '@vscode/prompt-tsx';
 import { IChatEndpoint } from '../../../../platform/networking/common/networking';
 import { IBuildPromptContext } from '../../../prompt/common/intents';
-import { CopilotIdentityRules } from '../base/copilotIdentity';
 import { InstructionMessage } from '../base/instructionMessage';
-import { SafetyRules } from '../base/safetyRules';
 import { ChatToolReferences, ChatVariablesAndQuery } from './chatVariables';
 import { HistoryWithInstructions } from './conversationHistory';
 
@@ -35,8 +33,6 @@ export class SearchPanelKeywordsPrompt extends PromptElement<ISearchPanelKeyword
 					The user will be searching code extracts using natural language queries.<br />
 					Your job is to find the best symbols to search for in order to find the exact code the user is looking for.<br />
 					<br />
-					<CopilotIdentityRules />
-					<SafetyRules />
 				</SystemMessage>
 				<HistoryWithInstructions flexGrow={2} historyPriority={400} history={history} passPriority>
 					<InstructionMessage priority={1000}>

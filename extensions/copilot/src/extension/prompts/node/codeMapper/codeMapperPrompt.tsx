@@ -17,7 +17,6 @@ import { Uri } from '../../../../vscodeTypes';
 import { getStructure } from '../../../context/node/resolvers/selectionContextHelpers';
 import { CompositeElement } from '../base/common';
 import { ResponseTranslationRules } from '../base/responseTranslationRules';
-import { LegacySafetyRules } from '../base/safetyRules';
 import { Tag } from '../base/tag';
 import { ProjectedDocument } from '../inline/summarizedDocument/summarizeDocument';
 import { DocumentSummarizer, NotebookDocumentSummarizer, summarizeDocumentSync } from '../inline/summarizedDocument/summarizeDocumentHelpers';
@@ -83,7 +82,6 @@ export class CodeMapperPatchRewritePrompt extends PromptElement<CodeMapperPrompt
 					5. Finally, provide the code modifications<br />
 					<PatchEditRules />
 					<br />
-					<LegacySafetyRules />
 					<ResponseTranslationRules />
 					<Tag name='example' priority={100}>
 						<Tag name='user'>
@@ -191,7 +189,6 @@ export class CodeMapperFullRewritePrompt extends PromptElement<CodeMapperPromptP
 				<references value={validDocumentContext.map(document => new PromptReference(document.uri))} />
 				<SystemMessage priority={1000}>
 					You are an AI programming assistant that is specialized in generating code for a new document.< br />
-					<LegacySafetyRules />
 					The user has a code block that represents a suggestion for the contents of a single new file, and several other files opened in a code editor.<br />
 					The provided files may contain code relevant to the new file. Consider them when generating the new file.<br />
 					For the response, always follow these instructions:<br />
@@ -251,7 +248,6 @@ export class CodeMapperFullRewritePrompt extends PromptElement<CodeMapperPromptP
 				<references value={[new PromptReference(document.uri)]} />
 				<SystemMessage priority={1000}>
 					You are an AI programming assistant that is specialized in applying code changes to an existing document.< br />
-					<LegacySafetyRules />
 					The user has a code block that represents a suggestion for a code change and a {document.languageId} file opened in a code editor.<br />
 					Rewrite the existing document to fully incorporate the code changes in the provided code block.<br />
 					For the response, always follow these instructions:<br />

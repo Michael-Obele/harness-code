@@ -4,7 +4,6 @@
  *--------------------------------------------------------------------------------------------*/
 import { BasePromptElementProps, PromptElement, SystemMessage, UserMessage } from '@vscode/prompt-tsx';
 import { DevContainerConfigFeature, DevContainerConfigTemplate } from '../../../../platform/devcontainer/common/devContainerConfigurationService';
-import { SafetyRules } from '../base/safetyRules';
 
 export interface DevContainerConfigPromptProps extends BasePromptElementProps {
 	readonly filenames: string[];
@@ -18,7 +17,6 @@ export class DevContainerConfigPrompt extends PromptElement<DevContainerConfigPr
 			<>
 				<SystemMessage>
 					<DevContainerConfigSystemRules />
-					<SafetyRules />
 				</SystemMessage>
 				<UserMessage>
 					<DevContainerConfigUserMessage templates={this.props.templates} features={this.props.features} filenames={this.props.filenames} />

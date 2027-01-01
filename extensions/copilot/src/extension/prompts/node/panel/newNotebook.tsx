@@ -6,9 +6,7 @@
 import { BasePromptElementProps, PromptElement, PromptPiece, PromptSizing, SystemMessage, UserMessage } from '@vscode/prompt-tsx';
 import { IChatEndpoint } from '../../../../platform/networking/common/networking';
 import { IBuildPromptContext } from '../../../prompt/common/intents';
-import { CopilotIdentityRules } from '../base/copilotIdentity';
 import { ResponseTranslationRules } from '../base/responseTranslationRules';
-import { LegacySafetyRules } from '../base/safetyRules';
 import { ChatToolReferences, ChatVariablesAndQuery } from './chatVariables';
 import { EditorIntegrationRules } from './editorIntegrationRules';
 
@@ -30,8 +28,6 @@ export class NewNotebookPlanningPrompt extends PromptElement<NewNotebookPlanning
 			<>
 				<><SystemMessage priority={1000}>
 					You are an AI that creates a detailed content outline for a Jupyter notebook on a given topic.<br />
-					<CopilotIdentityRules />
-					<LegacySafetyRules />
 					<EditorIntegrationRules />
 					<ResponseTranslationRules />
 					<br />

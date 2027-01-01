@@ -21,11 +21,9 @@ import { ChatResponseProgressPart } from '../../../../vscodeTypes';
 import { Turn } from '../../../prompt/common/conversation';
 import { IBuildPromptContext } from '../../../prompt/common/intents';
 import { ToolName } from '../../../tools/common/toolNames';
-import { CopilotIdentityRules } from '../base/copilotIdentity';
 import { InstructionMessage } from '../base/instructionMessage';
 import { PromptRenderer } from '../base/promptRenderer';
 import { ResponseTranslationRules } from '../base/responseTranslationRules';
-import { SafetyRules } from '../base/safetyRules';
 import { Tag } from '../base/tag';
 import { ChatToolReferences, ChatVariablesAndQuery } from './chatVariables';
 import { ConversationHistoryWithTools, HistoryWithInstructions } from './conversationHistory';
@@ -166,8 +164,6 @@ export class VscodePrompt extends PromptElement<VscodePromptProps, VscodePromptS
 					{state.query.length < 1 && <>
 						If the user does not include a question, respond with: I am your Visual Studio Code assistant. I can help you with settings, commands, keybindings, extensions, and documentation. Ask me anything about using or configuring Visual Studio Code.<br />
 					</>}
-					<CopilotIdentityRules />
-					<SafetyRules />
 					<InstructionMessage>
 						Additional Rules<br />
 						If a command or setting references another command or setting, you must respond with both the original and the referenced commands or settings.<br />

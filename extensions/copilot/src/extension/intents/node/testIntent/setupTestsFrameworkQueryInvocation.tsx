@@ -19,10 +19,8 @@ import { IBuildPromptContext } from '../../../prompt/common/intents';
 import { IToken, StreamingGrammar } from '../../../prompt/common/streamingGrammar';
 import { IDocumentContext } from '../../../prompt/node/documentContext';
 import { IIntent, IIntentInvocation, IResponseProcessorContext } from '../../../prompt/node/intents';
-import { CopilotIdentityRules } from '../../../prompts/node/base/copilotIdentity';
 import { PromptRenderer } from '../../../prompts/node/base/promptRenderer';
 import { ResponseTranslationRules } from '../../../prompts/node/base/responseTranslationRules';
-import { SafetyRules } from '../../../prompts/node/base/safetyRules';
 import { ChatVariablesAndQuery } from '../../../prompts/node/panel/chatVariables';
 import { EditorIntegrationRules } from '../../../prompts/node/panel/editorIntegrationRules';
 import { WorkspaceStructure } from '../../../prompts/node/panel/workspace/workspaceStructure';
@@ -132,8 +130,6 @@ class SetupTestsPrompt extends PromptElement<WorkspacePromptProps> {
 			<SystemMessage priority={1000}>
 				You are a software engineer with expert knowledge around software testing frameworks.<br />
 				<br />
-				<CopilotIdentityRules />
-				<SafetyRules />
 				<EditorIntegrationRules />
 				<ResponseTranslationRules />
 				# Additional Rules<br />

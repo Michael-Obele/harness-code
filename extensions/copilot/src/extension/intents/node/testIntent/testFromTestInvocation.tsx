@@ -18,10 +18,8 @@ import { IBuildPromptContext } from '../../../prompt/common/intents';
 import { IDocumentContext } from '../../../prompt/node/documentContext';
 import { IIntentInvocation, IResponseProcessorContext, ReplyInterpreter, ReplyInterpreterMetaData } from '../../../prompt/node/intents';
 import { Test2Impl } from '../../../prompt/node/test2Impl';
-import { CopilotIdentityRules } from '../../../prompts/node/base/copilotIdentity';
 import { InstructionMessage } from '../../../prompts/node/base/instructionMessage';
 import { PromptRenderer } from '../../../prompts/node/base/promptRenderer';
-import { SafetyRules } from '../../../prompts/node/base/safetyRules';
 import { Tag } from '../../../prompts/node/base/tag';
 import { ChatToolReferences, ChatVariables, UserQuery } from '../../../prompts/node/panel/chatVariables';
 import { HistoryWithInstructions } from '../../../prompts/node/panel/conversationHistory';
@@ -138,8 +136,6 @@ class TestFromTestPrompt extends PromptElement<Props> {
 			<>
 				<SystemMessage priority={1000}>
 					You are an AI programming assistant.<br />
-					<CopilotIdentityRules /><br />
-					<SafetyRules />
 				</SystemMessage>
 				<HistoryWithInstructions passPriority history={history} historyPriority={700}>
 					<InstructionMessage priority={1000}>

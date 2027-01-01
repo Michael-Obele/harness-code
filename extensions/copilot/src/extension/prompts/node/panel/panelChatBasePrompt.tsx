@@ -11,10 +11,8 @@ import { IExperimentationService } from '../../../../platform/telemetry/common/n
 import { GenericBasePromptElementProps } from '../../../context/node/resolvers/genericPanelIntentInvocation';
 import { ToolName } from '../../../tools/common/toolNames';
 import { Capabilities } from '../base/capabilities';
-import { CopilotIdentityRules } from '../base/copilotIdentity';
 import { InstructionMessage } from '../base/instructionMessage';
 import { ResponseTranslationRules } from '../base/responseTranslationRules';
-import { SafetyRules } from '../base/safetyRules';
 import { Tag } from '../base/tag';
 import { ChatToolReferences, ChatVariablesAndQuery } from './chatVariables';
 import { CodeBlockFormattingRules } from './codeBlockFormattingRules';
@@ -49,8 +47,6 @@ export class PanelChatBasePrompt extends PromptElement<PanelChatBasePromptProps>
 			<>
 				<SystemMessage priority={1000}>
 					You are an AI programming assistant.<br />
-					<CopilotIdentityRules />
-					<SafetyRules />
 					<Capabilities location={ChatLocation.Panel} />
 					<WorkspaceFoldersHint flexGrow={1} priority={800} />
 					{/* Only include current date when not running simulations, since if we generate cache entries with the current date, the cache will be invalidated every day. Use ISO 8601 format (no localized words) so the prompt is not affected by the user's system language (issue #309008) */}
